@@ -24,7 +24,7 @@ GitHub 网页：`+` → `New repository` → 名字 `LitMap` → **不要**勾 R
 # 4. 关联并推送
 git branch -M main
 git remote add origin https://github.com/<你的用户名>/LitMap.git
-git push -u origin main
+
 ```
 
 以后每次改完提交就三句：`git add .` → `git commit -m "说明"` → `git push`。
