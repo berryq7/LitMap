@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23e0246f'/%3E%3Cpath d='M11 7h4v14h7v4H11z' fill='%2314050c'/%3E%3C/svg%3E">
+  <title>LitMap · 文献综述助手</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <button type="button" class="brand" data-page="home" title="回到首页">
+        <span class="brand-mark">L</span>
+        <span>
+          <span class="brand-title">LitMap</span>
+          <span class="brand-sub">文献综述助手</span>
+        </span>
+      </button>
+      <div class="project-chip" id="projectChip">未打开项目</div>
+      <nav id="nav"></nav>
+      <div class="sidebar-foot">
+        <div class="fx-seg" id="btnTheme" role="radiogroup" aria-label="配色主题（可点击或拖动）"></div>
+        <button class="btn-ghost btn-sm" id="btnBackup">导出项目备份</button>
+        <button class="btn-ghost btn-sm" id="btnImportBackup">导入项目备份</button>
+        <input type="file" id="backupFile" accept=".json" hidden>
+        <div class="tiny-note">纯前端 · 数据仅存本机浏览器</div>
+      </div>
+    </aside>
+    <main class="main">
+      <header class="topbar">
+        <div id="pageTitle" class="page-title"></div>
+        <div class="topbar-right" id="topbarRight"></div>
+      </header>
+      <div class="banner" id="banner" hidden></div>
+      <section id="content" class="content"></section>
+    </main>
+  </div>
+  <div id="toast" class="toast" aria-live="polite"></div>
+
+  <script src="js/core.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/demo.js"></script>
+  <script src="js/llm.js"></script>
+  <script src="vendor/echarts.min.js"></script>
+  <script src="js/api.js"></script>
+  <script src="js/fx.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

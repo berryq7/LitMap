@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Local SQLite databases
+server/data/*.db
+server/data/*.db-*
+server/data/*.sqlite*
+
+# Secrets and API key files (never commit)
+.env
+.env.*
+!.env.example
+*.key
+*.pem
+*.secret
+secrets/
+
+# OS files
+.DS_Store
+
+# Layer working backups (not part of the repo)
+*.bak_*

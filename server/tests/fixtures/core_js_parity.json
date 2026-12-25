@@ -1,0 +1,313 @@
+{
+ "normDoi1": "10.1111/abc.123",
+ "normDoi2": "10.1111/abc.123",
+ "normDoi3": "10.1/x",
+ "normTitle": "urban green space birds",
+ "fnv1aEmpty": "811c9dc5",
+ "fnv1aHello": "4f9f2cab",
+ "fnv1aUnicode": "28f1adb0",
+ "sample": {
+  "format": "WoS Plain Text",
+  "records": [
+   {
+    "rec_id": "R001",
+    "title": "First paper",
+    "year": 2021,
+    "journal": "Journal A",
+    "doi": "10.1/a",
+    "doc_type": "",
+    "authors": "",
+    "abstract": "Some abstract here.",
+    "author_keywords": "",
+    "keywords_plus": "",
+    "addresses": ""
+   },
+   {
+    "rec_id": "R002",
+    "title": "Second paper",
+    "year": 2022,
+    "journal": "Journal B",
+    "doi": "10.1/b",
+    "doc_type": "",
+    "authors": "",
+    "abstract": "Another abstract.",
+    "author_keywords": "",
+    "keywords_plus": "",
+    "addresses": ""
+   }
+  ],
+  "validation": {
+   "rawCount": 3,
+   "uniqueCount": 2,
+   "duplicates": 1,
+   "missingAbstract": 0,
+   "missingDoi": 0,
+   "fingerprint": "83b2c8ba-2"
+  }
+ },
+ "demo": {
+  "format": "WoS Plain Text",
+  "records": [
+   {
+    "rec_id": "R001",
+    "title": "Urban green space connectivity and bird diversity in European cities",
+    "year": 2021,
+    "journal": "Journal of Applied Ecology",
+    "doi": "10.1111/1365-2664.13801",
+    "doc_type": "",
+    "authors": "Lindgren E, Moretti M",
+    "abstract": "We assessed how connectivity of urban green spaces relates to bird species richness across 24 European cities. Landscape connectivity was measured with graph-based metrics, and bird communities were surveyed along transects. Results show that higher patch connectivity supports higher native bird diversity, while species richness declines with impervious surface cover.",
+    "author_keywords": "urban ecology; connectivity; birds; biodiversity",
+    "keywords_plus": "",
+    "addresses": ""
+   },
+   {
+    "rec_id": "R002",
+    "title": "Fragmentation of riparian forests and avian community structure",
+    "year": 2019,
+    "journal": "Biological Conservation",
+    "doi": "10.1016/j.biocon.2019.108312",
+    "doc_type": "",
+    "authors": "Santos R, Oliveira P",
+    "abstract": "Riparian forest fragments in agricultural landscapes were surveyed for breeding birds over three seasons. We tested whether fragment size and isolation explain changes in community composition. Isolation was a strong predictor of specialist bird loss, suggesting that corridor restoration is needed.",
+    "author_keywords": "riparian forest; fragmentation; birds; corridors",
+    "keywords_plus": "",
+    "addresses": ""
+   },
+   {
+    "rec_id": "R003",
+    "title": "A global synthesis of temperature effects on insect phenology",
+    "year": 2020,
+    "journal": "Nature Ecology & Evolution",
+    "doi": "10.1038/s41559-020-1194-9",
+    "doc_type": "",
+    "authors": "Huang J, Zhao L",
+    "abstract": "Using 1,200 time series from six continents, we quantify shifts in insect emergence timing under warming. Mean first-appearance advanced by 2.3 days per decade. No bird or vegetation variables were measured.",
+    "author_keywords": "phenology; climate warming; insects",
+    "keywords_plus": "",
+    "addresses": ""
+   },
+   {
+    "rec_id": "R004",
+    "title": "Connectivity metrics for urban park networks: a methodological review",
+    "year": 2022,
+    "journal": "Landscape and Urban Planning",
+    "doi": "10.1016/j.landurbplan.2022.104511",
+    "doc_type": "",
+    "authors": "Novak A, Weiss B",
+    "abstract": "We review graph-theoretic and circuit-theory approaches to quantifying park connectivity, and discuss how structural connectivity differs from functional connectivity for dispersing organisms. Few studies validate connectivity metrics against actual bird movement data.",
+    "author_keywords": "connectivity; urban parks; graph theory",
+    "keywords_plus": "",
+    "addresses": ""
+   },
+   {
+    "rec_id": "R005",
+    "title": "Citizen science reveals bird assemblages along urban–rural gradients",
+    "year": 2018,
+    "journal": "Ecography",
+    "doi": "10.1111/ecog.03612",
+    "doc_type": "",
+    "authors": "Gardner T, Kim S",
+    "abstract": "Citizen science observations from 3,500 sites were used to model bird assemblage turnover along an urban–rural gradient. Generalist species increased toward city centers while specialists declined. Connectivity of green infrastructure moderated this turnover.",
+    "author_keywords": "citizen science; urban gradient; birds",
+    "keywords_plus": "",
+    "addresses": ""
+   },
+   {
+    "rec_id": "R006",
+    "title": "Soil microbial diversity under contrasting land-use intensities",
+    "year": 2020,
+    "journal": "Soil Biology & Biochemistry",
+    "doi": "10.1016/j.soilbio.2020.107890",
+    "doc_type": "",
+    "authors": "Petersen K, Duarte L",
+    "abstract": "We compared bacterial and fungal communities across forest, pasture and cropland soils using amplicon sequencing. Land-use intensity reduced microbial richness but had no effect on avian or plant communities, which were not sampled.",
+    "author_keywords": "soil microbes; land use; diversity",
+    "keywords_plus": "",
+    "addresses": ""
+   },
+   {
+    "rec_id": "R007",
+    "title": "Green roofs as stepping stones for migratory songbirds",
+    "year": 2023,
+    "journal": "Urban Ecosystems",
+    "doi": "10.1007/s11252-023-01355-8",
+    "doc_type": "",
+    "authors": "Berg M, Alvarez C",
+    "abstract": "Stopover use of green roofs by migratory songbirds was monitored by radio telemetry in two cities. Roof connectivity within 2 km predicted stopover duration, indicating that small green roofs can function as stepping stones when networks are well connected.",
+    "author_keywords": "green roofs; migratory birds; stepping stones; connectivity",
+    "keywords_plus": "",
+    "addresses": ""
+   },
+   {
+    "rec_id": "R008",
+    "title": "The role of hedgerows in maintaining woodland bird populations",
+    "year": 2017,
+    "journal": "Agriculture, Ecosystems & Environment",
+    "doi": "10.1016/j.agee.2017.05.014",
+    "doc_type": "",
+    "authors": "Fischer J, Weber N",
+    "abstract": "Breeding bird density in woodland patches was compared between landscapes with and without hedgerow networks. Hedgerow connectivity increased woodland bird occupancy by 34%, highlighting the value of linear features in farmland.",
+    "author_keywords": "hedgerows; woodland birds; connectivity",
+    "keywords_plus": "",
+    "addresses": ""
+   },
+   {
+    "rec_id": "R009",
+    "title": "Marine protected areas and fish biomass: a meta-analysis",
+    "year": 2021,
+    "journal": "Fish and Fisheries",
+    "doi": "10.1111/faf.12544",
+    "doc_type": "",
+    "authors": "Costa V, Rahman A",
+    "abstract": "We synthesized 210 studies on marine protected areas and report average increases in fish biomass inside reserves. Terrestrial birds and urban green space were outside the scope of this review.",
+    "author_keywords": "marine protected areas; fish biomass; meta-analysis",
+    "keywords_plus": "",
+    "addresses": ""
+   },
+   {
+    "rec_id": "R010",
+    "title": "Functional connectivity of street-tree networks for urban birds",
+    "year": 2024,
+    "journal": "Landscape Ecology",
+    "doi": "10.1007/s10980-024-01822-3",
+    "doc_type": "",
+    "authors": "Yamamoto S, Patel D",
+    "abstract": "We combined movement simulation with empirical bird counts to evaluate street-tree network connectivity. Functional connectivity explained bird species richness better than total tree cover alone, supporting network-based urban planning.",
+    "author_keywords": "street trees; functional connectivity; urban birds",
+    "keywords_plus": "",
+    "addresses": ""
+   },
+   {
+    "rec_id": "R011",
+    "title": "Effects of light pollution on nocturnal bird migration",
+    "year": 2019,
+    "journal": "Journal of Avian Biology",
+    "doi": "10.1111/jav.02045",
+    "doc_type": "",
+    "authors": "Kovacs A, Reed T",
+    "abstract": "Nocturnal migration calls were recorded along an artificial-light gradient. Artificial lighting increased disorientation risk near urban centers, but green-space connectivity was not measured.",
+    "author_keywords": "light pollution; bird migration; urban",
+    "keywords_plus": "",
+    "addresses": ""
+   },
+   {
+    "rec_id": "R012",
+    "title": "Designing connected green infrastructure for urban biodiversity",
+    "year": 2022,
+    "journal": "Current Landscape Ecology Reports",
+    "doi": "10.1007/s40823-022-00071-9",
+    "doc_type": "",
+    "authors": "Müller F, Chen Y",
+    "abstract": "A conceptual paper proposing design principles for connected urban green infrastructure. We synthesize evidence that connectivity, patch quality and matrix permeability jointly shape bird diversity, and identify the lack of functional connectivity validation as a key research gap.",
+    "author_keywords": "green infrastructure; connectivity; urban biodiversity; birds",
+    "keywords_plus": "",
+    "addresses": ""
+   }
+  ],
+  "validation": {
+   "rawCount": 12,
+   "uniqueCount": 12,
+   "duplicates": 0,
+   "missingAbstract": 0,
+   "missingDoi": 0,
+   "fingerprint": "b45bd0cb-12"
+  }
+ },
+ "csv": {
+  "format": "CSV",
+  "records": [
+   {
+    "rec_id": "R001",
+    "title": "Birds, cities and \"green\" space",
+    "year": 2020,
+    "journal": "Journal C",
+    "doi": "10.2/c",
+    "abstract": "Line one\nLine two",
+    "author_keywords": "urban birds",
+    "authors": "Doe J, Roe K",
+    "doc_type": "Article"
+   },
+   {
+    "rec_id": "R002",
+    "title": "Shorter title",
+    "year": 2019,
+    "journal": "Journal D",
+    "doi": "",
+    "abstract": "",
+    "author_keywords": "",
+    "authors": "Smith A",
+    "doc_type": "Review"
+   },
+   {
+    "rec_id": "R003",
+    "title": "Shorter title",
+    "year": 2018,
+    "journal": "Journal E",
+    "doi": "10.9/e",
+    "abstract": "",
+    "author_keywords": "",
+    "authors": "",
+    "doc_type": ""
+   }
+  ],
+  "validation": {
+   "rawCount": 3,
+   "uniqueCount": 3,
+   "duplicates": 0,
+   "missingAbstract": 2,
+   "missingDoi": 1,
+   "fingerprint": "e2c1bbbb-3"
+  }
+ },
+ "wosCont": {
+  "format": "WoS Plain Text",
+  "records": [
+   {
+    "rec_id": "R001",
+    "title": "Multi line title continued",
+    "year": 2023,
+    "journal": "Journal F",
+    "doi": "10.3/f",
+    "doc_type": "",
+    "authors": "",
+    "abstract": "First part of abstract second part third part",
+    "author_keywords": "kw1; kw2",
+    "keywords_plus": "",
+    "addresses": ""
+   }
+  ],
+  "validation": {
+   "rawCount": 1,
+   "uniqueCount": 1,
+   "duplicates": 0,
+   "missingAbstract": 0,
+   "missingDoi": 0,
+   "fingerprint": "1fa56586-1"
+  }
+ },
+ "citationReport": true,
+ "ris": {
+  "error": "RIS is not supported yet. In Web of Science, choose 'Plain Text, Full Record' (.txt) — it has the most fields — or export CSV."
+ },
+ "empty": {
+  "error": "No records found. Check the file format (WoS .txt or CSV)."
+ },
+ "dedupeShort": {
+  "unique": [
+   {
+    "title": "Shorter title",
+    "doi": ""
+   },
+   {
+    "title": "Shorter title",
+    "doi": ""
+   },
+   {
+    "title": "A sufficiently long title here",
+    "doi": ""
+   }
+  ],
+  "duplicates": 1
+ }
+}

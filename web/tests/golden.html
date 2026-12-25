@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>LitMap · 黄金测试用例</title>
+  <style>
+    body { font-family: -apple-system, "PingFang SC", sans-serif; background: #f7f4f8; color: #332b3a; padding: 28px; max-width: 900px; margin: auto; }
+    h1 { font-size: 18px; } .muted { color: #6d6278; font-size: 12px; }
+    .case { background: #fff; border: 1px solid #e4dbe9; border-radius: 10px; padding: 10px 14px; margin: 6px 0; display: flex; justify-content: space-between; gap: 12px; }
+    .pass { color: #4f8f72; font-weight: 600; } .fail { color: #b56576; font-weight: 600; }
+    #sum { background: #efe6f6; border-radius: 10px; padding: 12px 16px; font-weight: 600; margin: 14px 0; }
+    code { background: #f2ecf5; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>LitMap 黄金测试用例</h1>
+  <p class="muted">期望值来自 Python 参考实现 <code>litmap/core/</code>。前端实现必须全部通过。</p>
+  <div id="sum"></div>
+  <div id="cases"></div>
+  <script src="../js/core.js"></script>
+  <script src="../js/demo.js"></script>
+  <script>
+  (function () {
+    const C = window.LitCore;
+    const approx = (a, b, eps) => (Number.isNaN(a) && Number.isNaN(b)) || Math.abs(a - b) < (eps || 1e-5);
+    const cases = [];
+    const add = (name, got, want) => cases.push({ name, got, want,
+      ok: typeof want === "number" ? approx(got, want) : JSON.stringify(got) === JSON.stringify(want) });
+
+    /* Kappa — expected values computed with litmap/core/validation.py */
+    add("kappa 3-class I,I,E,U vs I,E,E,U = 0.636364", C.kappa(["Include","Include","Exclude","Unclear"],["Include","Exclude","Exclude","Unclear"]), 0.636364);
+    add("kappa 2-class I,I,I,E vs I,I,E,E = 0.5", C.kappa(["Include","Include","Include","Exclude"],["Include","Include","Exclude","Exclude"]), 0.5);
+    add("kappa perfect = 1.0", C.kappa(["Include","Exclude"],["Include","Exclude"]), 1.0);
+    add("kappa disjoint = 0.0", C.kappa(["Include","Include"],["Exclude","Exclude"]), 0.0);
+    add("kappa empty = NaN", C.kappa([],[]), NaN);
+    add("kappa pe=1 = NaN", C.kappa(["Include","Include"],["Include","Include"]), NaN);
+
+    /* DOI & title normalization */
+    add("DOI strips https://doi.org/", C.normalizeDOI("https://doi.org/10.1111/ABC.123"), "10.1111/abc.123");
+    add("DOI strips doi: prefix", C.normalizeDOI("doi: 10.1111/ABC.123"), "10.1111/abc.123");
+    add("title normalization", C.normalizeTitle("Urban Green-Space & Birds!"), "urban green space birds");
+
+    /* WoS plain-text parsing + dedupe */
+    const wos = "FN SCOPUS\nVR 1.0\nPT J\nTI First paper\nPY 2021\nSO Journal A\nDI 10.1/a\nAB Some abstract here.\nER\n\nPT J\nTI First paper\nPY 2021\nSO Journal A\nDI 10.1/a\nAB Some abstract here.\nER\n\nPT J\nTI Second paper\nPY 2022\nSO Journal B\nDI 10.1/b\nAB Another abstract.\nER\n\nEF\n";
+    const imp = C.importFile("sample.txt", wos);
+    add("WoS parse unique count = 2", imp.validation.uniqueCount, 2);
+    add("WoS parse duplicates = 1", imp.validation.duplicates, 1);
+    add("WoS parse first title", imp.records[0].title, "First paper");
+    add("WoS parse year as number", imp.records[0].year, 2021);
+    add("WoS missing abstracts = 0", imp.validation.missingAbstract, 0);
+
+    /* Citation Report detection */
+    add("rejects Citation Report", !!C.isCitationReport("Citation Report\nTimes Cited\n2020 5 3"), true);
+
+    /* Highlighting */
+    add("highlight escapes HTML", C.highlight("<b>bird</b>", ["bird"]), "&lt;b&gt;<mark>bird</mark>&lt;/b&gt;");
+    add("matchedKeywords", C.matchedKeywords("Urban birds and connectivity", ["bird", "urban"]), ["urban", "bird"]);
+
+    /* TS syntax checker — WoS standard: ONE TS= + outer double parentheses; repeated TS= also accepted */
+    add("TS accepts double-paren standard", C.checkTsSyntax('TS=(("urban bird" OR avian*) AND (connectivity*))').ok, true);
+    add("TS accepts repeated-tag form", C.checkTsSyntax('TS=("urban bird" OR avian*) AND TS=(connectivity*)').ok, true);
+    add("TS rejects unbalanced parens", C.checkTsSyntax('TS=(("urban bird" AND connectivity').ok, false);
+    add("TS rejects bare NEAR", C.checkTsSyntax('TS=bird NEAR connectivity').ok, false);
+    add("TS flags untagged 2nd group (old DeepSeek style)", C.checkTsSyntax('TS=("urban bird" OR avian) AND ("bird diversity" OR "avian diversity")').ok, false);
+    add("TS flags all-quoted no truncation", C.checkTsSyntax('TS=(("urban green space" OR "green corridor") AND ("bird diversity" OR "avian diversity"))').ok, false);
+    add("TS passes fixed double-paren query", C.checkTsSyntax('TS=(("urban green space*" OR "green corridor*") AND ("bird*" OR "avian*"))').ok, true);
+    add("offline template uses double parens", C.generateTsOffline("Urban green space connectivity and bird diversity").ts.startsWith("TS=(("), true);
+    add("offline template has truncation", C.generateTsOffline("Urban green space connectivity and bird diversity").ts.includes("*"), true);
+
+    /* CSV export */
+    add("CSV export quotes commas", C.toCSV([{ a: "x,y", b: 2 }], ["a", "b"]), 'a,b\n"x,y",2');
+
+    /* Demo pool fingerprint is deterministic */
+    add("demo parse = 12 fictional records", C.importFile("demo.txt", window.LitDemo.wosText()).validation.uniqueCount, 12);
+    add("demo fingerprint stable", C.poolFingerprint(C.parseWosText(window.LitDemo.wosText())),
+        C.poolFingerprint(C.parseWosText(window.LitDemo.wosText())));
+
+    const passed = cases.filter(c => c.ok).length;
+    document.getElementById("sum").textContent = passed + " / " + cases.length + " passed";
+    document.getElementById("cases").innerHTML = cases.map(c =>
+      '<div class="case"><span>' + c.name + (c.ok ? "" : '<br><span class="muted">got: ' + JSON.stringify(c.got) + ' · want: ' + JSON.stringify(c.want) + '</span>') +
+      '</span><span class="' + (c.ok ? "pass" : "fail") + '">' + (c.ok ? "PASS" : "FAIL") + '</span></div>').join("");
+  })();
+  </script>
+</body>
+</html>

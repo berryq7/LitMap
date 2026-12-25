@@ -1,0 +1,307 @@
+{
+ "checkTs": {
+  "TS=((\"urban green\" OR \"green space\") AND (\"bird*\" OR \"avian\"))": {
+   "ok": true,
+   "issues": []
+  },
+  "TS=(bird* AND connectivity)": {
+   "ok": true,
+   "issues": []
+  },
+  "TS=(bird* OR avian) AND TS=(connectivity OR corridor)": {
+   "ok": true,
+   "issues": []
+  },
+  "TS=bird* OR avian": {
+   "ok": false,
+   "issues": [
+    "Wrap the whole expression in an outer pair of parentheses (WoS standard), e.g. TS=((A OR B) AND (C OR D)), or repeat TS= before every group. Untagged group: avian"
+   ]
+  },
+  "TS=(\"a\" OR \"b\") AND (\"c\" OR \"d\")": {
+   "ok": false,
+   "issues": [
+    "Wrap the whole expression in an outer pair of parentheses (WoS standard), e.g. TS=((A OR B) AND (C OR D)), or repeat TS= before every group. Untagged group: (\"c\" OR \"d\")",
+    "Exact quotes disable WoS stemming: all-quoted with no * truncation may miss plurals (e.g. \"bird community\" misses \"bird communities\")."
+   ]
+  },
+  "TS=((\"a\" OR \"b\") AND (\"c\" OR \"d\")": {
+   "ok": false,
+   "issues": [
+    "Parentheses are not balanced.",
+    "Exact quotes disable WoS stemming: all-quoted with no * truncation may miss plurals (e.g. \"bird community\" misses \"bird communities\")."
+   ]
+  },
+  "TS=(\"a\" OR \"b)": {
+   "ok": false,
+   "issues": [
+    "Quotes are not balanced."
+   ]
+  },
+  "TI=(\"bird*\") AND AB=(\"connectivity\")": {
+   "ok": false,
+   "issues": [
+    "Start with TS= (Web of Science Topic Search)."
+   ]
+  },
+  "TS=(\"a\" OR \"b\") NEAR/5 (\"c\" OR \"d\")": {
+   "ok": false,
+   "issues": [
+    "Exact quotes disable WoS stemming: all-quoted with no * truncation may miss plurals (e.g. \"bird community\" misses \"bird communities\")."
+   ]
+  },
+  "TS=((\"a\" OR \"b\") NEAR (\"c\" OR \"d\"))": {
+   "ok": false,
+   "issues": [
+    "NEAR should specify proximity, e.g. NEAR/5.",
+    "Exact quotes disable WoS stemming: all-quoted with no * truncation may miss plurals (e.g. \"bird community\" misses \"bird communities\")."
+   ]
+  },
+  "TS=((\"bird community\" OR \"bird abundance\" OR \"species richness\" OR \"green space\") AND \"connectivity\")": {
+   "ok": false,
+   "issues": [
+    "Exact quotes disable WoS stemming: all-quoted with no * truncation may miss plurals (e.g. \"bird community\" misses \"bird communities\")."
+   ]
+  },
+  "TS=(((\"a\" OR \"b\") AND \"c\") AND (\"d\" OR \"e\"))": {
+   "ok": false,
+   "issues": [
+    "Exact quotes disable WoS stemming: all-quoted with no * truncation may miss plurals (e.g. \"bird community\" misses \"bird communities\")."
+   ]
+  },
+  "TS=(bird* AND (cat OR dog))": {
+   "ok": true,
+   "issues": []
+  },
+  "ts=(bird*)": {
+   "ok": false,
+   "issues": [
+    "Start with TS= (Web of Science Topic Search).",
+    "Wrap the whole expression in an outer pair of parentheses (WoS standard), e.g. TS=((A OR B) AND (C OR D)), or repeat TS= before every group. Untagged group: ts=(bird*)"
+   ]
+  },
+  "TS=(bird*) AND AB=(cat) AND WC=(Ecology)": {
+   "ok": false,
+   "issues": [
+    "Check field tag WC= (common: TS, TI, AB, AK)."
+   ]
+  },
+  "TS=(\"a\" OR \"b\") NOT TI=(\"c\")": {
+   "ok": true,
+   "issues": []
+  },
+  "TS=((A OR B) AND (C OR D))": {
+   "ok": true,
+   "issues": []
+  },
+  "": {
+   "ok": false,
+   "issues": [
+    "Start with TS= (Web of Science Topic Search)."
+   ]
+  },
+  "TS=(\"urban bird\" OR \"urban birds\" OR \"city bird\" OR \"city birds\")": {
+   "ok": false,
+   "issues": [
+    "Exact quotes disable WoS stemming: all-quoted with no * truncation may miss plurals (e.g. \"bird community\" misses \"bird communities\")."
+   ]
+  },
+  "TS=(\"nesting\" OR \"breeding\") and (\"urban\" OR \"city\") and (\"park\" OR \"garden\")": {
+   "ok": false,
+   "issues": [
+    "Wrap the whole expression in an outer pair of parentheses (WoS standard), e.g. TS=((A OR B) AND (C OR D)), or repeat TS= before every group. Untagged group: (\"urban\" OR \"city\")",
+    "Exact quotes disable WoS stemming: all-quoted with no * truncation may miss plurals (e.g. \"bird community\" misses \"bird communities\")."
+   ]
+  }
+ },
+ "genTs": {
+  "How does urban green space connectivity affect bird diversity in cities?": {
+   "concepts": [
+    "urban",
+    "green",
+    "space",
+    "connectivity",
+    "affect",
+    "bird"
+   ],
+   "synonyms": [
+    [
+     "urban"
+    ],
+    [
+     "green"
+    ],
+    [
+     "space"
+    ],
+    [
+     "connectivity"
+    ],
+    [
+     "affect"
+    ],
+    [
+     "bird"
+    ]
+   ],
+   "ts": "TS=((urban* OR green* OR space*) AND (connectivity* OR affect* OR bird*))",
+   "note": "Offline template: keyword-level draft only. Review concepts, add synonyms and controlled vocabulary in Web of Science, and check the hit count before exporting."
+  },
+  "bird connectivity": {
+   "concepts": [
+    "bird",
+    "connectivity"
+   ],
+   "synonyms": [
+    [
+     "bird"
+    ],
+    [
+     "connectivity"
+    ]
+   ],
+   "ts": "TS=((bird*) AND (connectivity*))",
+   "note": "Offline template: keyword-level draft only. Review concepts, add synonyms and controlled vocabulary in Web of Science, and check the hit count before exporting."
+  },
+  "": {
+   "concepts": [
+    "ecology",
+    "biodiversity"
+   ],
+   "synonyms": [
+    [
+     "ecology"
+    ],
+    [
+     "biodiversity"
+    ]
+   ],
+   "ts": "TS=((ecology*) AND (biodiversity*))",
+   "note": "Offline template: keyword-level draft only. Review concepts, add synonyms and controlled vocabulary in Web of Science, and check the hit count before exporting."
+  },
+  "the effect of the relationship in a an of to": {
+   "concepts": [
+    "ecology",
+    "biodiversity"
+   ],
+   "synonyms": [
+    [
+     "ecology"
+    ],
+    [
+     "biodiversity"
+    ]
+   ],
+   "ts": "TS=((ecology*) AND (biodiversity*))",
+   "note": "Offline template: keyword-level draft only. Review concepts, add synonyms and controlled vocabulary in Web of Science, and check the hit count before exporting."
+  },
+  "Urbanization and avian community structure in riparian forests": {
+   "concepts": [
+    "urbanization",
+    "avian",
+    "community",
+    "structure",
+    "riparian",
+    "forests"
+   ],
+   "synonyms": [
+    [
+     "urbanization"
+    ],
+    [
+     "avian"
+    ],
+    [
+     "community"
+    ],
+    [
+     "structure"
+    ],
+    [
+     "riparian"
+    ],
+    [
+     "forests"
+    ]
+   ],
+   "ts": "TS=((urbanization* OR avian* OR community*) AND (structure* OR riparian* OR forests*))",
+   "note": "Offline template: keyword-level draft only. Review concepts, add synonyms and controlled vocabulary in Web of Science, and check the hit count before exporting."
+  },
+  "城市鸟类多样性": {
+   "concepts": [
+    "ecology",
+    "biodiversity"
+   ],
+   "synonyms": [
+    [
+     "ecology"
+    ],
+    [
+     "biodiversity"
+    ]
+   ],
+   "ts": "TS=((ecology*) AND (biodiversity*))",
+   "note": "Offline template: keyword-level draft only. Review concepts, add synonyms and controlled vocabulary in Web of Science, and check the hit count before exporting."
+  },
+  "Species-area-habitat scale method in urban ecological networks": {
+   "concepts": [
+    "species-area-habitat",
+    "scale",
+    "method",
+    "urban",
+    "ecological",
+    "networks"
+   ],
+   "synonyms": [
+    [
+     "species-area-habitat"
+    ],
+    [
+     "scale"
+    ],
+    [
+     "method"
+    ],
+    [
+     "urban"
+    ],
+    [
+     "ecological"
+    ],
+    [
+     "networks"
+    ]
+   ],
+   "ts": "TS=((species-area-habitat* OR scale* OR method*) AND (urban* OR ecological* OR networks*))",
+   "note": "Offline template: keyword-level draft only. Review concepts, add synonyms and controlled vocabulary in Web of Science, and check the hit count before exporting."
+  },
+  "green green roofs migratory stopover urban": {
+   "concepts": [
+    "green",
+    "roofs",
+    "migratory",
+    "stopover",
+    "urban"
+   ],
+   "synonyms": [
+    [
+     "green"
+    ],
+    [
+     "roofs"
+    ],
+    [
+     "migratory"
+    ],
+    [
+     "stopover"
+    ],
+    [
+     "urban"
+    ]
+   ],
+   "ts": "TS=((green* OR roofs* OR migratory*) AND (stopover* OR urban*))",
+   "note": "Offline template: keyword-level draft only. Review concepts, add synonyms and controlled vocabulary in Web of Science, and check the hit count before exporting."
+  }
+ }
+}
