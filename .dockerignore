@@ -1,0 +1,22 @@
+# Secrets — never bake the API key into the image
+server/.env
+server/.env.*
+.env
+.env.*
+
+# Local SQLite databases
+server/data/*.db
+server/data/*.db-*
+server/data/*.sqlite*
+
+# Python / venv
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Build/test/git artifacts
+.git/
+.gitignore
+.DS_Store
+*.bak_*
