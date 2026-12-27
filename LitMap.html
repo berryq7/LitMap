@@ -5623,6 +5623,15 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
       '<p class="muted">仅提示可能值得再看一眼的条目，不会自动判定纳入/排除、不改变你的标签，也不计算人机一致率。</p>' +
       body + '</div>';
   }
+  function centralityHtml(data) {
+    const rows = (data.centrality || []).slice(0, 12);
+    if (!rows.length) return "";
+    return '<h3>关键词中心性 <span class="muted" style="font-weight:400;font-size:12px">degree 连接度 · betweenness 桥接度 · 描述性统计，小样本仅供参考</span></h3>' +
+      '<div class="table-scroll"><table><tr><th>#</th><th>关键词</th><th>degree</th><th>betweenness</th></tr>' +
+      rows.map(r => '<tr><td>' + esc(String(r.rank)) + '</td><td>' + esc(r.keyword) + '</td><td>' + esc(String(r.degree)) +
+        '</td><td>' + (Number(r.betweenness) || 0).toFixed(3) + '</td></tr>').join("") +
+      '</table></div>';
+  }
   function discoverySection() {
     if (!(state.backend && API.auth() && (!collab.active || collab.revealed))) return "";
     const data = state.mapData, rep = state.discoveryReport;
@@ -5637,6 +5646,7 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
           '<div class="grid-2"><div><h3>高频作者关键词</h3><div id="chartKeywords" style="height:320px;width:100%"></div></div>' +
           '<div><h3>年份分布</h3><div id="chartYears" style="height:320px;width:100%"></div></div></div>' +
           '<h3>期刊分布（Top 10）</h3><div id="chartJournals" style="height:320px;width:100%"></div>' +
+          centralityHtml(data) +
           '<div class="hint"><b>聚类：</b>' + (clustering || "—") + '</div>') +
       '</div>' +
       '<div class="card"><h2>研究方向报告 <span class="pill ' + (rep && rep.source === "llm" ? "Include" : "none") + '">' + (rep && rep.source === "llm" ? "大模型 + DOI 校验" : (rep ? "离线 / 未调用模型" : "未生成")) + '</span></h2>' +
@@ -5686,7 +5696,7 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
       const catNames = clusters.concat(["其他"]);
       const nodes = (data.nodes || []).map(n => {
         const cat = (n.cluster && catNames.indexOf(n.cluster) >= 0) ? n.cluster : "其他";
-        return { name: n.keyword, value: n.count, category: catNames.indexOf(cat), symbolSize: 8 + Math.sqrt(n.count || 1) * 7 };
+        return { name: n.keyword, value: n.count, degree: n.degree || 0, cluster: n.cluster || "", category: catNames.indexOf(cat), symbolSize: 8 + Math.sqrt(n.count || 1) * 7 };
       });
       const links = [];
       const kws = (data.cooccurrence && data.cooccurrence.keywords) || [];
@@ -5699,7 +5709,9 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
       }
       const chart = initChart(net);
       chart.setOption({
-        tooltip: {},
+        tooltip: { formatter: p => p.dataType === "edge"
+          ? (p.data.source + " ↔ " + p.data.target + " · 共现 " + p.data.value + " 篇")
+          : (p.name + "<br>出现 " + p.value + " 次 · degree " + ((p.data && p.data.degree) || 0) + ((p.data && p.data.cluster) ? " · " + p.data.cluster : "")) },
         legend: [{ type: "scroll", bottom: 0, data: catNames }],
         series: [{
           type: "graph", layout: "force", roam: true, draggable: true,
