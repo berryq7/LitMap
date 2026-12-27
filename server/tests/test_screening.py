@@ -217,7 +217,8 @@ def test_arbitration_is_initiator_only_after_reveal(client):
     assert client.put("/api/arbitration/R001", json={"decision": "Include"}, headers=h_a).status_code == 403
 
     client.post("/api/reveal", headers=h_a)
-    assert client.get("/api/arbitration", headers=h_b).status_code == 403
+    # After reveal both members can read arbitration (read-only for B).
+    assert client.get("/api/arbitration", headers=h_b).status_code == 200
     assert client.put("/api/arbitration/R001", json={"decision": "Include", "reason": "x"}, headers=h_b).status_code == 403
 
     resp = client.put(
@@ -232,6 +233,10 @@ def test_arbitration_is_initiator_only_after_reveal(client):
 
     saved = client.get("/api/arbitration", headers=h_a).json()["arbitration"]
     assert saved["R001"]["decision"] == "Include"
+    # B sees the same arbitration record.
+    seen_b = client.get("/api/arbitration", headers=h_b).json()["arbitration"]
+    assert seen_b["R001"]["decision"] == "Include"
+    assert seen_b["R001"]["reason"] == "reported field data"
 
     assert client.put("/api/arbitration/R001", json={"decision": "Bogus"}, headers=h_a).status_code == 422
     assert client.put("/api/arbitration/R999", json={"decision": "Include"}, headers=h_a).status_code == 404

@@ -2232,9 +2232,7 @@
         const all = await API.getAllLabels();
         labels.A = (all.labels && all.labels.A) || {};
         labels.B = (all.labels && all.labels.B) || {};
-        if (a.role === "A") {
-          try { arbitration = (await API.getArbitration()).arbitration || {}; } catch (e) { arbitration = {}; }
-        }
+        try { arbitration = (await API.getArbitration()).arbitration || {}; } catch (e) { arbitration = {}; }
       }
       const p = poolData.pool || proj.pool;
       const hasPool = p && p.validation && (p.validation.rawCount > 0 || p.validation.uniqueCount > 0);
@@ -2276,8 +2274,9 @@
     const justRevealed = prog.revealed && !collab.revealed;
     const justUnrevealed = !prog.revealed && collab.revealed;
     const membersChanged = JSON.stringify(prog.member_names || null) !== JSON.stringify(prev.member_names || null);
+    const arbChanged = (prog.arbitration_sig || "") !== (prev.arbitration_sig || "");
     if (!changed && !poolChanged && !justRevealed && !justUnrevealed) return;
-    if (poolChanged || justRevealed || justUnrevealed || membersChanged) { await loadCollabProject(); }
+    if (poolChanged || justRevealed || justUnrevealed || membersChanged || arbChanged) { await loadCollabProject(); }
     else {
       collab.progress = prog;
       state.project.locked = { A: !!prog.locked.A, B: !!prog.locked.B };

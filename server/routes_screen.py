@@ -3,7 +3,8 @@
 Blinding is enforced here, server-side:
   - GET /api/labels/{role} returns 403 for the other role until the project is revealed.
   - GET /api/labels/all returns 403 until revealed.
-  - GET /api/arbitration and GET /api/export/final are initiator-only and require reveal.
+  - GET /api/arbitration is readable by both members after reveal (read-only for B);
+  - GET /api/export/final is initiator-only and requires reveal.
 
 A label is keyed by (project_id, record_id, role); A and B never write the same
 cell. Same-role conflicts resolve last-write-wins by the label's `at` timestamp.
@@ -13,6 +14,7 @@ calls POST /api/reveal. After reveal, labels are frozen.
 
 from __future__ import annotations
 
+import hashlib
 import sqlite3
 from datetime import datetime, timezone
 from typing import Optional
@@ -74,6 +76,15 @@ def _pool_summary(conn, project_id: str) -> dict:
     return {"count": meta["unique_count"], "fingerprint": meta["fingerprint"]}
 
 
+def _arbitration_sig(conn, project_id: str) -> str:
+    rows = conn.execute(
+        "SELECT record_id, decision, by_name, reason, at FROM arbitration WHERE project_id = ? ORDER BY record_id",
+        (project_id,),
+    ).fetchall()
+    src = "\n".join("|".join(str(r[k] or "") for k in ("record_id", "decision", "by_name", "reason", "at")) for r in rows)
+    return hashlib.sha1(src.encode("utf-8")).hexdigest()[:16]
+
+
 def _progress(conn, project_id: str) -> dict:
     project = _project_row(conn, project_id)
     total = conn.execute("SELECT COUNT(*) AS n FROM records WHERE project_id = ?", (project_id,)).fetchone()["n"]
@@ -95,6 +106,7 @@ def _progress(conn, project_id: str) -> dict:
         "updated_at": project["updated_at"],
         # who is in the room (drives the 2s poll so A notices when B joins)
         "member_names": {role: members[role]["nickname"] for role in ROLES if role in members},
+        "arbitration_sig": _arbitration_sig(conn, project_id),
     }
 
 
@@ -370,7 +382,7 @@ def _require_revealed(project) -> None:
 
 
 @router.get("/arbitration")
-def get_arbitration(request: Request, member: dict = Depends(auth.require_initiator)) -> dict:
+def get_arbitration(request: Request, member: dict = Depends(auth.current_member)) -> dict:
     conn = db.connect(request.app.state.db_path)
     try:
         project = _project_row(conn, member["project_id"])
