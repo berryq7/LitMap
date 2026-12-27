@@ -1,125 +1,176 @@
-# LitMap · 文献筛选辅助网页工具
+<div align="center">
 
-> 人工智能导论期末项目 · 当前版本 **v1.0.2**（2026-12-23）
-> 面向本科生的轻量系统综述 / 证据地图辅助网站，**双击 `LitMap.html` 即可运行**。
+# LitMap
+
+**穿过文献林地，把沿途拾起的绘成地图。**
+
+系统综述 / 证据地图工作台
+从检索式到 PRISMA 文献地图，八步走完一次可复核的文献综述
+
+[![Live Demo](https://img.shields.io/badge/live%20demo-berryq7.github.io%2FLitMap-a3b14e?style=flat-square)](https://berryq7.github.io/LitMap/)
+[![Single file](https://img.shields.io/badge/single%20file-LitMap.html%20%C2%B7%20double%20click-a3b14e?style=flat-square)](./LitMap.html)
+[![Golden tests](https://img.shields.io/badge/golden%20tests-29%2F29%20passed-a3b14e?style=flat-square)](./LitMap_golden_tests.html)
+[![pytest](https://img.shields.io/badge/pytest-158%20passed-a3b14e?style=flat-square)](./server/tests)
+
+<img src="docs/shots/home.webp" alt="LitMap 首页：橄榄纸本与四张插画卡堆" width="860">
+
+</div>
 
 ---
 
-## 一、这个项目是什么
+## 它是什么
 
-本科生做系统综述或证据地图时，文献筛选这一步通常散落在 Excel、Word 和一堆聊天记录里：先去 Web of Science 检索、导出，再人工去重、按标题摘要筛、两个人各标一遍核对一致性，最后汇总。流程不复杂，但**每做一次都要重新交代背景、重新解释格式、重新对一遍口径**，很难复现，也没法交接给组员。
+读文献最磨人的不是读，而是**把散落在 Excel、Word 和聊天记录里的判断，整理成一条能复核的证据链**。
 
-LitMap 把这条流程固化成一个**一步步引导、全程可核对**的交互网页：从构思检索式开始，到导入文献池、配置筛选标准、双人独立标注、一致性校验与仲裁，最后生成一张文献地图。每一步都留下数字和记录，下次打开接着做。
+LitMap 把这条链路收进一个网页里：
 
-### 三个设计原则
+> 构思检索式 → 导入文献池 → 配置筛选标准 → 双人独立盲筛 → 一致性校验与仲裁 → 结果导出 → 文献地图
 
-1. **AI 只当顾问，不判定文献纳入与否。** 全站只有一处要求大模型：把研究问题拆成检索策略（核心概念、同义词、WoS TS 检索式）。最终每一条「纳入 / 排除 / 存疑」都由人点击产生，模型不替人做决定——既避免过拟合，也符合系统综述的方法论要求。
-2. **不写死任何学科逻辑。** 纳入/排除标准、高亮关键词全部由用户自定义，判定选项固定为通用的「纳入 / 排除 / 存疑」，不预设「咖啡×鸟类」之类的固定分支。
-3. **默认离线可跑，大模型是可选增强。** 不填 API Key 时用确定性模板生成检索式，全流程无网络也能完整演示；填了 Key 才升级为大模型润色。演示当天最怕页面转圈，这条是刻意设计的。
+每一步都留痕、可回溯、可导出。**不装环境**：一个 `LitMap.html` 双击就能用。
 
----
+## 界面
 
-## 二、技术栈与版本
+<table>
+  <tr>
+    <td><img src="docs/shots/screen.webp" alt="文献筛选" width="420"></td>
+    <td><img src="docs/shots/map.webp" alt="文献地图" width="420"></td>
+  </tr>
+  <tr align="center">
+    <td>文献筛选 · 逐篇决策</td>
+    <td>文献地图 · PRISMA 与主题地图</td>
+  </tr>
+  <tr>
+    <td><img src="docs/shots/query.webp" alt="检索策略" width="420"></td>
+    <td><img src="docs/shots/validate.webp" alt="一致性校验" width="420"></td>
+  </tr>
+  <tr align="center">
+    <td>检索策略 · WoS TS 检索式</td>
+    <td>一致性校验 · Kappa 与仲裁</td>
+  </tr>
+</table>
 
-| | 旧版（v0.1 / v0.2） | **当前版 v1.0.2** |
+## 一次综述，八步成图
+
+| # | 步骤 | 你会得到 |
 |---|---|---|
-| 语言 | Python | **JavaScript + HTML + CSS（纯前端）** |
-| 运行 | Streamlit，需装 Python 与依赖、`streamlit run app.py` | **双击 `LitMap.html`**，零环境依赖 |
-| 数据存储 | 浏览器会话 | `localStorage` 本机持久保存 |
-| 后端 | 需要 Python 服务器 | **无后端** |
-| 业务逻辑 | 写死「咖啡×鸟类」判断分支 | **全自定义** |
+| 1 | **检索策略** | 研究问题 → 核心概念 / 同义词 / 可直接粘贴进 WoS 的 `TS=` 检索式（附语法检查） |
+| 2 | **导入文献池** | 支持 WoS「纯文本·全记录」`.txt` 与 CSV；DOI + 标题去重、缺摘要统计、记录池指纹 |
+| 3 | **筛选标准** | 自定义纳入 / 排除标准与高亮词，判定固定为「纳入 / 排除 / 存疑」 |
+| 4 | **文献筛选** | 标题摘要按关键词高亮，点 DOI 跳原文；`I / E / U` 快捷键，自动保存 |
+| 5 | **复核分歧**（可选） | 一致率、三分类 Kappa、混淆矩阵、逐条仲裁并留痕 |
+| 6 | **结果导出** | 汇总 CSV、Word 报告、图表复现代码（Python / R）、数据 CSV |
+| 7 | **文献地图** | PRISMA 2020 流程图、年份分布、关键词命中、主题地图、共现网络 |
+| 8 | **研究方向报告** | DOI 校验过的研究缺口 / 方向建议，每条带原文引文凭据 |
 
-- **不是 Java。** Java 和 JavaScript 只是名字像，是两门不同的语言；本项目用的是 JavaScript。
-- v0.1 / v0.2 的 Python 代码仍保留在 `../litmap_v0.1`、`../litmap_v0.2`，**未删除**，作为参考实现与测试标准（Kappa 等黄金用例的期望值即来自 `litmap/core/validation.py`）。v1.0 是完全重写的新版本，不是 v0.2 的补丁。
-- 唯一还用到 Python 的地方是 `web/build.py`，它只是把 `web/` 源码打包成单文件 `LitMap.html` 的构建脚本，**不是应用本体**。
+### 三条设计原则
 
-详细版本演进见 `VERSION.md`。
+1. **AI 只当顾问，不判定纳入与否。** 全站只有两处让大模型参与：「把研究问题拆成检索策略」和「文献地图上的方向建议」。每一条「纳入 / 排除 / 存疑」都由人点击产生。
+2. **不写死任何学科逻辑。** 标准、高亮词、排除理由全部由用户自定义，不是某个固定题目的套路。
+3. **默认离线可跑，大模型是可选增强。** 不填 API Key 用确定性模板，整条流程无网络也能完整演示；填了 Key 才升级成模型润色。
 
----
+## 橄榄纸本 · field notes
 
-## 三、8 步完整流程
+深橄榄底色、等高线背景、手帐拼贴。
 
-1. **项目管理** — 新建 / 打开项目，`localStorage` 自动恢复进度，支持项目 JSON 备份导入导出
-2. **AI 检索策略助手** — 输入研究问题，输出核心概念、同义词与可直接粘贴的 WoS `TS=` 检索式，附语法检查与命中核对提示
-3. **导入文献池** — 支持 WoS「纯文本·全记录」(.txt) 与 CSV；识别误传的 Citation Report、按 DOI + 标题去重、统计缺摘要、生成记录池指纹
-4. **筛选规则配置** — 自定义纳入/排除标准与高亮关键词（关键词可由 AI 推荐），判定选项固定为「纳入 / 排除 / 存疑」
-5. **人工筛选（A/B 背对背）** — 筛选者 A、B 独立标注互不可见；标题摘要按配置高亮，可点 DOI 跳原文；支持单人标签 CSV 导入导出与交接锁定
-6. **一致性校验与仲裁** — 一致率、三分类 Kappa、仅纳入/排除 Kappa、混淆矩阵、类别不平衡提示；集中展示分歧/存疑条目，仲裁记录仲裁人、时间与理由
-7. **结果导出** — 汇总 CSV（元数据 + A 判断 + B 判断 + 仲裁结果）
-8. **文献地图** — PRISMA 式流程条、纳入文献年份分布、关键词命中频次
+- **Hero 卡堆**：四张插画卡，点谁谁到最上层；按住最上面那张左右拖拽，可以把它甩到牌堆后面，带 spring 回弹
+- **3D 视差**：鼠标在插画上移动，四张卡按各自深度倾斜
+- **手帐细节**：和纸胶带 hover 翘边、卡片顶部撕纸纤维、完成步骤盖一枚火漆印、LitText 手写边注
+- **等高线**：铺满整页，随文档高度延伸
+- **没有 CDN**：字体、ECharts 全部本地内联，`file://` 离线照常
+- 所有动效只碰 `transform / opacity`，并尊重 `prefers-reduced-motion`
 
-> **关于「盲」的诚实说明**：A/B 在同一台浏览器上时，背对背隔离由界面与交接锁定保证，不是系统级权限隔离。更严格的做法两位筛选者各用自己的浏览器筛选，再导出标签文件在一致性页合并（记录池指纹会核对两人是否同一批文献）。汇报时主动说明这一点。
+## 三种打开方式
 
----
-
-## 四、AI 模块与检索式语法
-
-### 调用边界
-
-- **只发送研究问题，不发送任何一条文献记录**——既避开 WoS 授权问题，也避开数据隐私问题。
-- API Key **只存在当前页面内存**，刷新即失效，不写入 `localStorage`、不进代码、不进导出文件，上传 GitHub 无需担心泄露。
-- 页面内置已实测支持浏览器直连 CORS 的服务商预设：DeepSeek（推荐）、通义千问、Kimi、OpenAI；也支持自定义 OpenAI 兼容端点。填 Key 走大模型，留空走离线模板，两条路都能完整演示。
-
-### WoS `TS=` 检索式规范（重要）
-
-Web of Science 高级检索的标准写法是**一个 `TS=` 加一对外层括号包住整个布尔表达式**；当用 `AND` 连接多个概念时，每个概念的同义词各占一对内层括号，形成**双括号**：
+### A · 本地零安装（推荐先试）
 
 ```
-TS=(("urban green space*" OR "urban park*") AND ("bird*" OR "avian*"))
+双击 LitMap.html
 ```
 
-要点：
-- **外层一对括号 + 每个概念一组内层括号**（双括号），`AND` 放在外层括号内；
-- 同义词组内用 `OR`，不同概念之间用 `AND`，不要把不同概念用 `OR` 混在一起；
-- 引号只包固定短语；核心词加 `*` 截词（WoS 对引号内词关闭词形还原，`"bird community"` 匹配不到 `bird communities`）；
-- 每行「每组重复 `TS=`」（`TS=(A) AND TS=(B)`）在 WoS 里同样能跑，检查器也接受，但双括号是更通用的标准写法。
+没有服务器、没有依赖、没有网络。数据存在 `localStorage`，刷新 / 重开自动恢复。
 
-页面上的 `checkTsSyntax` 会检查括号/引号配对、字段标签、裸 `NEAR`、缺少字段标签的裸组，以及「全引号无截词」的漏检风险，给出中文提示。**AI 生成的检索式只是草稿，务必粘进 WoS 后核对命中数与前 20 条标题精度。**
+### B · 在线试用
+
+**https://berryq7.github.io/LitMap/**
+
+（GitHub Pages 只有静态前端；双人协作与 Agent 需要走 C。）
+
+### C · 完整版 — FastAPI + SQLite
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r server/requirements.txt
+.venv/bin/uvicorn server.main:app --host 127.0.0.1 --port 8000
+# 打开 http://127.0.0.1:8000
+```
+
+完整版带来：**邀请码双角色盲筛**（服务器保证盲性）、托管 API Key、**检索策略 Agent**、**文献地图 Discovery Agent**、生态学预设包、Word 报告。
+
+或者 Docker：
+
+```bash
+docker build -t litmap .
+docker run -d -p 8000:8000 -e LITMAP_API_KEY=<your-api-key> -v litmap_data:/data litmap
+```
+
+已配好 Dockerfile / Railway / Render / Fly.io，详见 [`DEPLOY.md`](./DEPLOY.md)。
+
+### 环境变量（可选）
+
+| 变量 | 说明 |
+|---|---|
+| `LITMAP_API_KEY` | 服务端托管的大模型 Key（永不进前端） |
+| `LITMAP_LLM_PROVIDER` | `deepseek`（默认）/ `qwen` / `kimi` / `custom` |
+| `LITMAP_DAILY_CALL_CAP` / `LITMAP_DAILY_SPEND_CAP` | 日额度保险丝（默认 50 次 / $0.50） |
+| `LITMAP_RATE_PER_MINUTE` | 每分钟调用上限（默认 6） |
+| `LITMAP_DB_PATH` | SQLite 路径（Docker 默认 `/data/litmap.db`） |
+
+> API Key 只存在「当前页面内存」或「服务端环境变量」。不写 `localStorage`，不进代码，不进导出文件。
+
+## 架构
+
+```
+web/  ──python3 web/build.py──▶  LitMap.html   （字体 / JS / ECharts 全内联，零 CDN）
+                                   │
+                                   ├─ 纯静态：file:// / GitHub Pages
+                                   └─ FastAPI (server/) ─ SQLite + LLM
+```
+
+- **前端**：原生 HTML + CSS + JS，没有框架、没有构建链
+- **后端**：FastAPI + SQLite，单进程同端口托管静态前端与 `/api/*`
+- **打包**：`web/build.py` 把 CSS / JS / 字体 / ECharts 内联成单文件
+- **测试**：`web/tests/golden.html`（29 条黄金用例）+ `server/tests`（158 pytest）
+
+```bash
+python3 web/build.py                     # 重新生成 LitMap.html
+pytest server/tests -q                   # 158 passed
+# 打开 LitMap_golden_tests.html         # 29 / 29 passed
+```
+
+## 目录速览
+
+| 路径 | 说明 |
+|---|---|
+| `LitMap.html` | 单文件成品，双击即开 |
+| `LitMap_golden_tests.html` | 29 条黄金自检，浏览器打开即跑 |
+| `web/` | 源码：`js/core.js`（纯算法）、`app.js`（页面与交互）、`styles.css`、`build.py` |
+| `server/` | FastAPI 后端：盲筛 / Kappa / Agent / 文献地图 / Word 报告 |
+| `docs/shots/` | README 截图 |
+| `DEPLOY.md` · `CONTRIBUTING.md` · `HANDOVER.md` | 部署 / 开发 / 交接 |
+
+## 已知边界
+
+- 暂不支持 RIS 解析（导入时会提示改用 WoS「纯文本·全记录」）
+- 纯前端模式用 `localStorage`（约 5MB），上千条记录建议走服务器版
+- 双人盲筛在「同一浏览器」时靠界面隔离；严格隔离请两人各用各的浏览器 + 导出标签合并，或直接用服务器房间
+- GitHub Pages 只放静态前端，Agent 功能必须走服务器部署
 
 ---
 
-## 五、怎么用
+<div align="center">
 
-1. **运行**：双击 `LitMap.html`（或用 VS Code 打开它），无需 Python、无需装依赖、无需起服务器。
-2. **试跑一遍**：新建项目 → AI 检索策略助手（离线直接出检索式）→ 导入页点「加载演示数据」（12 条虚构生态学记录）→ 配置高亮词如 `bird, connectivity, urban` → A/B 各标几条 → 一致性页看 Kappa、做仲裁 → 地图页看结果。
-3. **改源码后重新打包**：编辑 `web/` 下的文件，运行 `python3 web/build.py`，重新生成 `LitMap.html` 与 `LitMap_golden_tests.html`（避免维护两份代码）。
-4. **上传 GitHub**：上传整个 `LitMap_v1.0` 目录即可；不含密钥、不含真实文献数据。想公开部署也可直接传 GitHub Pages / Netlify / Vercel（纯静态站点）。
+**Forage through the noise. Map what matters.**
 
----
+你只管读，剩下的路它都记着。(・ω・)ノ
 
-## 六、文件清单
-
-```
-LitMap_v1.0/
-├── README.md                     ← 本文档（项目介绍）
-├── VERSION.md                    ← 版本号与修订记录
-├── LitMap.html                   ← 单文件成品，双击即开（组员/演示/上传用这个）
-├── LitMap_golden_tests.html      ← 29 条黄金自检用例，浏览器打开即跑
-├── SPEC_zh.md / SPEC_en.md       ← 中英规格（英文版供喂给 Claude 省 token）
-├── 团队同步_版本调整说明.md / .docx ← 版本调整同步文档
-└── web/                          ← 分模块源码（改功能时编辑这里）
-    ├── index.html, styles.css    页面外壳与灰紫粉紫配色
-    ├── js/core.js                纯逻辑：WoS 解析/去重/高亮/Kappa/TS 检查/CSV 导出
-    ├── js/store.js               localStorage 持久化与 JSON 备份
-    ├── js/llm.js                 可选大模型接入（默认离线）
-    ├── js/demo.js                12 条虚构演示数据
-    ├── js/app.js                 8 页路由与全部交互
-    ├── tests/golden.html         黄金用例源码
-    └── build.py                  打包脚本（Python 仅用于构建）
-```
-
----
-
-## 七、验证情况（v1.0.2）
-
-- **29/29 黄金用例通过**，Kappa 等期望值对齐旧版 Python 参考实现
-- 单文件 `file://` 双击打开渲染正常，无 JS 报错
-- 大模型 CORS 链路已实测通畅（DeepSeek / 通义 / Kimi / OpenAI 支持浏览器直连；DeepSeek 已用真实 Key 跑通）
-- 配色采用灰紫 / 粉紫，桌面与窄屏均可使用
-
-## 八、已知限制与待验证
-
-- WoS RIS 解析暂未实现（导入时会明确提示改用「纯文本·全记录」）
-- 持久化用 `localStorage`（约 5MB 上限），超限时提示导出备份；上千条带摘要记录需留意容量
-- 建议用**真实 WoS 导出文件**跑一遍导入解析，核对字段与条数；再用组员各自的大模型 Key 点一次「测试连接」
-- 团队口径需以本规格为准：AI 不做纳入/排除判定（早期会议纪要曾提「AI 当第三位筛选者」，与当前设计冲突，已统一为「AI 只做检索建议」）
+</div>
