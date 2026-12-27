@@ -12,7 +12,7 @@
 [![Golden tests](https://img.shields.io/badge/golden%20tests-29%2F29%20passed-a3b14e?style=flat-square)](./LitMap_golden_tests.html)
 [![pytest](https://img.shields.io/badge/pytest-158%20passed-a3b14e?style=flat-square)](./server/tests)
 
-<img src="docs/shots/home.webp" alt="LitMap 首页：橄榄纸本与四张插画卡堆" width="860">
+<img src="docs/shots/home.webp" alt="LitMap 首页：橄榄纸本与四张插画卡堆" width="860" height="896" loading="eager" decoding="async" fetchpriority="high">
 
 </div>
 
@@ -32,16 +32,16 @@ LitMap 把这条链路收进一个网页里：
 
 <table>
   <tr>
-    <td><img src="docs/shots/screen.webp" alt="文献筛选" width="420"></td>
-    <td><img src="docs/shots/map.webp" alt="文献地图" width="420"></td>
+    <td><img src="docs/shots/screen.webp" alt="文献筛选" width="420" height="292" loading="lazy" decoding="async"></td>
+    <td><img src="docs/shots/map.webp" alt="文献地图" width="420" height="292" loading="lazy" decoding="async"></td>
   </tr>
   <tr align="center">
     <td>文献筛选 · 逐篇决策</td>
     <td>文献地图 · PRISMA 与主题地图</td>
   </tr>
   <tr>
-    <td><img src="docs/shots/query.webp" alt="检索策略" width="420"></td>
-    <td><img src="docs/shots/validate.webp" alt="一致性校验" width="420"></td>
+    <td><img src="docs/shots/query.webp" alt="检索策略" width="420" height="292" loading="lazy" decoding="async"></td>
+    <td><img src="docs/shots/validate.webp" alt="一致性校验" width="420" height="292" loading="lazy" decoding="async"></td>
   </tr>
   <tr align="center">
     <td>检索策略 · WoS TS 检索式</td>
