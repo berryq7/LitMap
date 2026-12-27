@@ -222,7 +222,7 @@ def _revealed_project(c, llm_settings=None, llm_transport=None):
     return ha, hb
 
 
-def test_map_endpoints_require_initiator_and_reveal(db_path):
+def test_map_endpoints_require_reveal_for_members(db_path):
     app = create_app(db_path, llm_settings=Settings())
     with TestClient(app) as c:
         created = c.post("/api/projects", json={"name": "P"}).json()
@@ -233,7 +233,7 @@ def test_map_endpoints_require_initiator_and_reveal(db_path):
         assert c.get("/api/map/data", headers=ha).status_code == 403  # not revealed yet
         assert c.post("/api/map/discover", json={}, headers=ha).status_code == 403
         c.post("/api/reveal", headers=ha)
-        assert c.get("/api/map/data", headers=hb).status_code == 403  # initiator only
+        assert c.get("/api/map/data", headers=hb).status_code == 200  # both members after reveal
         assert c.get("/api/map/data", headers=ha).status_code == 200
 
 

@@ -1,6 +1,6 @@
 """Advisory AI review-hint endpoint (Layer B3).
 
-POST /api/review/hints - initiator-only. Reads the shared criteria and the
+POST /api/review/hints - any member. Reads the shared criteria and the
 project's own records, then returns advisory hints (never a decision, never a
 write to labels/arbitration/projects/final set).
 """
@@ -23,9 +23,9 @@ class ReviewHintsBody(BaseModel):
 def review_hints(
     body: ReviewHintsBody,
     request: Request,
-    member: dict = Depends(auth.require_initiator),
+    member: dict = Depends(auth.current_member),
 ) -> dict:
-    """Advisory review hints for the initiator's own project.
+    """Advisory review hints for the project (any member).
 
     Input is only the shared criteria plus this project's records; the endpoint
     never writes to labels, arbitration, projects or the final set, and never

@@ -301,9 +301,9 @@ def test_review_hints_offline_fallback_is_actionable(db_path):
         assert transport.calls == []
 
 
-def test_review_hints_requires_initiator(client):
+def test_review_hints_available_to_members(client):
     created, joined, h_a, h_b = _create_collab(client)
     _import(client, h_a)
     assert client.post("/api/review/hints", json={}).status_code == 401
-    assert client.post("/api/review/hints", json={}, headers=h_b).status_code == 403
+    assert client.post("/api/review/hints", json={"offline": True}, headers=h_b).status_code == 200
     assert client.post("/api/review/hints", json={"offline": True}, headers=h_a).status_code == 200

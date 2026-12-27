@@ -261,7 +261,7 @@ def test_final_export_contract(client):
     # Not available before reveal and to participants.
     assert client.get("/api/export/final", headers=h_a).status_code == 403
     client.post("/api/reveal", headers=h_a)
-    assert client.get("/api/export/final", headers=h_b).status_code == 403
+    assert client.get("/api/export/final", headers=h_b).status_code == 200
 
     client.put("/api/arbitration/R002", json={"decision": "Include", "reason": "full text checked"}, headers=h_a)
     resp = client.get("/api/export/final", headers=h_a)

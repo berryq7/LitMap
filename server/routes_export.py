@@ -1,6 +1,6 @@
 """Word (.docx) report export (Layer D).
 
-GET /api/export/report.docx - initiator-only, requires reveal (same gate as
+GET /api/export/report.docx - any member, requires reveal (same gate as
 /export/final). Builds a professional Word report with python-docx.
 """
 
@@ -32,7 +32,7 @@ def _arb_for(conn, project_id: str) -> dict:
 
 
 @router.get("/export/report.docx")
-def export_report_docx(request: Request, member: dict = Depends(auth.require_initiator)) -> Response:
+def export_report_docx(request: Request, member: dict = Depends(auth.current_member)) -> Response:
     conn = db.connect(request.app.state.db_path)
     try:
         project = conn.execute("SELECT * FROM projects WHERE id = ?", (member["project_id"],)).fetchone()

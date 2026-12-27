@@ -32,7 +32,7 @@ class ThemesBody(BaseModel):
 def map_themes(
     body: ThemesBody,
     request: Request,
-    member: dict = Depends(auth.require_initiator),
+    member: dict = Depends(auth.current_member),
 ) -> dict:
     conn = db.connect(request.app.state.db_path)
     try:

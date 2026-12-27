@@ -87,13 +87,13 @@ def test_artifact_roundtrip_and_validation(client):
     assert client.get("/api/artifacts/strategy", headers=h_a).json()["payload"] == payload2
 
 
-def test_artifact_write_is_initiator_only(client):
+def test_artifact_write_available_to_members(client):
     created = client.post("/api/projects", json={"name": "P"}).json()
     joined = client.post("/api/rooms/join", json={"code": created["room"]["code"], "nickname": "B"}).json()
     h_a = {"Authorization": "Bearer " + created["token"]}
     h_b = {"Authorization": "Bearer " + joined["token"]}
     assert client.get("/api/artifacts/strategy", headers=h_b).status_code == 200  # any member may read
-    assert client.put("/api/artifacts/strategy", json={"payload": {"a": 1}}, headers=h_b).status_code == 403
+    assert client.put("/api/artifacts/strategy", json={"payload": {"a": 1}}, headers=h_b).status_code == 200
     assert client.put("/api/artifacts/strategy", json={"payload": {"a": 1}}, headers=h_a).status_code == 200
 
 
@@ -204,13 +204,13 @@ def test_themes_endpoint_offline_and_auth(client):
     assert "LITMAP_RATE_PER_MINUTE" in r.json()["message"]
 
 
-def test_themes_endpoint_initiator_only(client):
+def test_themes_endpoint_available_to_members(client):
     created = client.post("/api/projects", json={"name": "P"}).json()
     joined = client.post("/api/rooms/join", json={"code": created["room"]["code"], "nickname": "B"}).json()
     h_a = {"Authorization": "Bearer " + created["token"]}
     h_b = {"Authorization": "Bearer " + joined["token"]}
     body = {"clusters": [{"id": "g0", "record_ids": []}], "offline": True}
-    assert client.post("/api/map/themes", json=body, headers=h_b).status_code == 403
+    assert client.post("/api/map/themes", json=body, headers=h_b).status_code == 200
     assert client.post("/api/map/themes", json=body, headers=h_a).status_code == 200
 
 
@@ -251,3 +251,4 @@ def test_report_docx_requires_initiator_and_reveal(client):
     assert client.get("/api/export/report.docx", headers=h_a).status_code == 403  # not revealed yet
     client.post("/api/reveal", headers=h_a)
     assert client.get("/api/export/report.docx", headers=h_a).status_code == 200
+    assert client.get("/api/export/report.docx", headers=h_b).status_code == 200

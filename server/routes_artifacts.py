@@ -61,7 +61,7 @@ def put_artifact(
     kind: str,
     body: ArtifactBody,
     request: Request,
-    member: dict = Depends(auth.require_initiator),
+    member: dict = Depends(auth.current_member),
 ) -> dict:
     k = _check_kind(kind)
     payload = body.payload

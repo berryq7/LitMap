@@ -3,7 +3,7 @@
 GET  /api/map/data     - deterministic map of the final included set
 POST /api/map/discover - Discovery Agent report (DOI-verified directions)
 
-Both are initiator-only and require a revealed project, matching /api/export/final.
+Both require a revealed project; any member may call them (B gets read access after reveal).
 """
 
 from __future__ import annotations
@@ -32,7 +32,7 @@ def _included_or_403(request: Request, member: dict):
 
 
 @router.get("/map/data")
-def map_data(request: Request, member: dict = Depends(auth.require_initiator)) -> dict:
+def map_data(request: Request, member: dict = Depends(auth.current_member)) -> dict:
     records = _included_or_403(request, member)
     return {"included_count": len(records), "map": map_tools.build_map(records)}
 
@@ -42,7 +42,7 @@ class DiscoverBody(BaseModel):
 
 
 @router.post("/map/discover")
-def map_discover(body: DiscoverBody, request: Request, member: dict = Depends(auth.require_initiator)) -> dict:
+def map_discover(body: DiscoverBody, request: Request, member: dict = Depends(auth.current_member)) -> dict:
     records = _included_or_403(request, member)
     data = map_tools.build_map(records)
     client = request.app.state.llm_client

@@ -4,7 +4,7 @@ Blinding is enforced here, server-side:
   - GET /api/labels/{role} returns 403 for the other role until the project is revealed.
   - GET /api/labels/all returns 403 until revealed.
   - GET /api/arbitration is readable by both members after reveal (read-only for B);
-  - GET /api/export/final is initiator-only and requires reveal.
+  - GET /api/export/final is readable by both members and requires reveal.
 
 A label is keyed by (project_id, record_id, role); A and B never write the same
 cell. Same-role conflicts resolve last-write-wins by the label's `at` timestamp.
@@ -437,7 +437,7 @@ def put_arbitration(
 
 
 @router.get("/export/final")
-def export_final(request: Request, member: dict = Depends(auth.require_initiator)) -> dict:
+def export_final(request: Request, member: dict = Depends(auth.current_member)) -> dict:
     """Final included set, one object per included record, contract fields only.
 
     Final decision = arbitration if present, else the shared A/B decision when
