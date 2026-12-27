@@ -7,7 +7,7 @@
 系统综述 / 证据地图工作台
 从检索式到 PRISMA 文献地图，八步走完一次可复核的文献综述
 
-[![Live Demo](https://img.shields.io/badge/live%20demo-berryq7.github.io%2FLitMap-a3b14e?style=flat-square)](https://berryq7.github.io/LitMap/)
+[![Live Demo · Railway](https://img.shields.io/badge/live%20demo-Railway%20%2B%20Agents-a3b14e?style=flat-square)](https://litmap777.up.railway.app)
 [![Single file](https://img.shields.io/badge/single%20file-LitMap.html%20%C2%B7%20double%20click-a3b14e?style=flat-square)](./LitMap.html)
 [![Golden tests](https://img.shields.io/badge/golden%20tests-29%2F29%20passed-a3b14e?style=flat-square)](./LitMap_golden_tests.html)
 [![pytest](https://img.shields.io/badge/pytest-158%20passed-a3b14e?style=flat-square)](./server/tests)
@@ -66,7 +66,7 @@ LitMap 把这条链路收进一个网页里：
 
 1. **AI 只当顾问，不判定纳入与否。** 全站只有两处让大模型参与：「把研究问题拆成检索策略」和「文献地图上的方向建议」。每一条「纳入 / 排除 / 存疑」都由人点击产生。
 2. **不写死任何学科逻辑。** 标准、高亮词、排除理由全部由用户自定义，不是某个固定题目的套路。
-3. **默认离线可跑，大模型是可选增强。** 不填 API Key 用确定性模板，整条流程无网络也能完整演示；填了 Key 才升级成模型润色。
+3. **默认离线可跑，大模型是可选增强。** 离线时用确定性模板，整条流程无网络也能完整演示；Railway 在线版由服务端托管模型 Key，可直接使用检索策略和文献发现 Agent。
 
 ## 橄榄纸本 · field notes
 
@@ -79,7 +79,7 @@ LitMap 把这条链路收进一个网页里：
 - **没有 CDN**：字体、ECharts 全部本地内联，`file://` 离线照常
 - 所有动效只碰 `transform / opacity`，并尊重 `prefers-reduced-motion`
 
-## 三种打开方式
+## 三种使用方式
 
 ### A · 本地零安装（推荐先试）
 
@@ -89,13 +89,15 @@ LitMap 把这条链路收进一个网页里：
 
 没有服务器、没有依赖、没有网络。数据存在 `localStorage`，刷新 / 重开自动恢复。
 
-### B · 在线试用
+### B · Railway 完整在线版（含 Agent）
 
-**https://berryq7.github.io/LitMap/**
+**https://litmap777.up.railway.app**
 
-（GitHub Pages 只有静态前端；双人协作与 Agent 需要走 C。）
+直接打开即可使用部署在 Railway 上的完整版，包括邀请码双角色盲筛、检索策略 Agent、文献地图 Discovery Agent 和服务器托管的模型 Key。无需自己配置 API Key。
 
-### C · 完整版 — FastAPI + SQLite
+GitHub Pages 的 [静态演示版](https://berryq7.github.io/LitMap/) 仍可用于本地式单人体验；它不连接 Railway 后端，不包含在线协作和 Agent。
+
+### C · 自行部署 — FastAPI + SQLite
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
@@ -104,7 +106,7 @@ pip install -r server/requirements.txt
 # 打开 http://127.0.0.1:8000
 ```
 
-完整版带来：**邀请码双角色盲筛**（服务器保证盲性）、托管 API Key、**检索策略 Agent**、**文献地图 Discovery Agent**、生态学预设包、Word 报告。
+自行部署可启用：**邀请码双角色盲筛**（服务器保证盲性）、托管 API Key、**检索策略 Agent**、**文献地图 Discovery Agent**、生态学预设包、Word 报告。
 
 或者 Docker：
 
@@ -125,15 +127,15 @@ docker run -d -p 8000:8000 -e LITMAP_API_KEY=<your-api-key> -v litmap_data:/data
 | `LITMAP_RATE_PER_MINUTE` | 每分钟调用上限（默认 6） |
 | `LITMAP_DB_PATH` | SQLite 路径（Docker 默认 `/data/litmap.db`） |
 
-> API Key 只存在「当前页面内存」或「服务端环境变量」。不写 `localStorage`，不进代码，不进导出文件。
+> Railway 在线版的共享 API Key 由服务端托管。自行部署时，API Key 只放在服务端环境变量或本地 `server/.env`，不写入前端、`localStorage` 或导出文件。
 
 ## 架构
 
 ```
 web/  ──python3 web/build.py──▶  LitMap.html   （字体 / JS / ECharts 全内联，零 CDN）
                                    │
-                                   ├─ 纯静态：file:// / GitHub Pages
-                                   └─ FastAPI (server/) ─ SQLite + LLM
+                                   ├─ 纯静态：file:// / GitHub Pages（离线/单人）
+                                   └─ Railway 或自托管 FastAPI ─ SQLite + Agent
 ```
 
 - **前端**：原生 HTML + CSS + JS，没有框架、没有构建链
@@ -163,7 +165,7 @@ pytest server/tests -q                   # 158 passed
 - 暂不支持 RIS 解析（导入时会提示改用 WoS「纯文本·全记录」）
 - 纯前端模式用 `localStorage`（约 5MB），上千条记录建议走服务器版
 - 双人盲筛在「同一浏览器」时靠界面隔离；严格隔离请两人各用各的浏览器 + 导出标签合并，或直接用服务器房间
-- GitHub Pages 只放静态前端，Agent 功能必须走服务器部署
+- GitHub Pages 只放静态前端；在线协作和 Agent 通过 Railway 完整版或自行部署的服务器使用
 
 ---
 
