@@ -1444,7 +1444,7 @@
     const exc = p.records.filter(r => finalDecision(p, r) === "Exclude");
     const assessed = Math.max(0, n - exc.length);
     const box = (label, num, sub) => '<div class="prisma-box"><b>' + num + '</b><span>' + label + '</span>' + (sub ? '<em>' + sub + '</em>' : '') + '</div>';
-    return '<div class="card"><h2>① PRISMA 2020 流程图 <span class="pill none">自动统计</span></h2>' +
+    return '<div class="card"><h2>PRISMA 2020 流程图 <span class="pill none">自动统计</span></h2>' +
       '<p class="muted">标准 PRISMA 流程（Item 16a），由文献池与筛选结果自动计算。</p>' +
       '<div class="prisma-flow">' +
         '<div class="prisma-col"><h3>Identification 识别</h3>' +
@@ -1469,16 +1469,16 @@
     const exc = p.records.filter(r => finalDecision(p, r) === "Exclude");
     const uncl = p.records.filter(r => finalDecision(p, r) === "Unclear");
     const rep = C.agreementReport(p.labels.A, p.labels.B, p.records);
-    const stat = (t, v) => '<div class="stat"><div class="num">' + v + '</div><div class="lbl">' + t + '</div></div>';
+    const stat = (t, v, hi) => '<div class="stat' + (hi ? ' stat-hi' : '') + '"><div class="num">' + v + '</div><div class="lbl">' + t + '</div></div>';
     const cells = [stat("数据库检索", raw), stat("去重后", n), stat("重复", dup), stat("初筛排除", exc.length),
-      stat("全文评估", Math.max(0, n - exc.length)), stat("最终纳入", inc.length), stat("存疑", uncl.length)];
+      stat("全文评估", Math.max(0, n - exc.length)), stat("最终纳入", inc.length, true), stat("存疑", uncl.length)];
     if (!isSolo(p)) { cells.push(stat("双人一致率", fmt(rep.agreement)), stat("Kappa", kf(rep.kappa3))); }
-    return '<div class="card"><h2>② 筛选结果总览 <span class="pill none">自动统计</span></h2>' +
+    return '<div class="card"><h2>筛选结果总览 <span class="pill none">自动统计</span></h2>' +
       '<p class="muted">由文献池与筛选/仲裁结果自动汇总。</p><div class="grid-4">' + cells.join("") + '</div></div>';
   }
   function studyTablePanel(p) {
     const inc = p.records.filter(r => finalDecision(p, r) === "Include");
-    return '<div class="card"><h2>③ 纳入研究特征表 <span class="pill Include">Table 1 · Item 17</span></h2>' +
+    return '<div class="card"><h2>纳入文献一览（表） <span class="pill Include">Table 1 · Item 17</span></h2>' +
       '<p class="muted">每篇纳入研究的元数据（固定数据契约字段）。</p>' +
       (inc.length
         ? '<div class="table-scroll"><table class="report-table"><tr><th>年份</th><th>ID</th><th>标题</th><th>期刊</th><th>DOI</th><th>关键词</th></tr>' +
@@ -1494,7 +1494,7 @@
       const a = p.labels.A[r.rec_id] || {}, b = p.labels.B[r.rec_id] || {};
       return a.reason || b.reason || "";
     };
-    return '<div class="card"><h2>④ 排除研究（含理由） <span class="pill Exclude">Table 2 · Item 16b</span></h2>' +
+    return '<div class="card"><h2>排除研究（含理由） <span class="pill Exclude">Table 2 · Item 16b</span></h2>' +
       '<p class="muted">在标题/摘要筛选阶段排除的记录及理由。</p>' +
       (exc.length
         ? '<div class="table-scroll"><table class="report-table"><tr><th>年份</th><th>ID</th><th>标题</th><th>排除理由</th></tr>' +
@@ -1506,7 +1506,7 @@
     const inc = p.records.filter(r => finalDecision(p, r) === "Include");
     const years = Array.from(new Set(inc.map(r => r.year))).filter(y => y != null).sort();
     const yearColor = y => { const i = years.indexOf(y); return HL[(i < 0 ? 0 : i) % HL.length]; };
-    return '<div class="card"><h2>⑤ 纳入文献 · 图标排列 <span class="pill Include">' + inc.length + '</span></h2>' +
+    return '<div class="card"><h2>纳入文献卡片 <span class="pill Include">' + inc.length + '</span></h2>' +
       '<p class="muted">每张卡片代表一篇纳入文献，按年份着色；点击卡片标题旁的 DOI 可跳转原文。</p>' +
       (inc.length
         ? '<div class="study-wall">' + inc.map(r =>
@@ -1697,7 +1697,7 @@
       '<button class="primary" id="btnExportR">图表代码 R (.R)</button></div></div>';
   }
   function figureChartsPanel(p) {
-    return '<div class="card"><h2>图表 Figures <span class="pill none">本地渲染 · 可导出 PNG</span></h2>' +
+    return '<div class="card"><h2>图表 <span class="pill none">本地渲染 · 可导出 PNG</span></h2>' +
       '<p class="muted">年份 / 期刊 / 关键词 / 判定分布。PNG 为屏幕导出；出版级图片建议用上方 Python / R 复现代码生成。</p>' +
       '<div class="row tight" style="margin:8px 0">' +
       '<button class="btn-sm" data-figpng="year">年份 PNG</button>' +
@@ -1903,9 +1903,9 @@
   function thematicPanel(p) {
     const t = ensureTheme(p);
     const inc = p.records.filter(r => finalDecision(p, r) === "Include");
-    if (!inc.length) return '<div class="card"><h2>⑥ 主题地图</h2><div class="empty">尚无纳入文献，无法聚类。</div></div>';
+    if (!inc.length) return '<div class="card"><h2>主题地图</h2><div class="empty">尚无纳入文献，无法聚类。</div></div>';
     const modelNamed = !!(t.groups && t.groups.some(g => g.modelNamed));
-    return '<div class="card"><h2>⑥ 主题地图 <span class="pill ' + (modelNamed ? 'Include' : 'none') + '">' + (modelNamed ? '分组命名由模型生成' : '由确定性算法聚类') + '</span></h2>' +
+    return '<div class="card"><h2>主题地图 <span class="pill ' + (modelNamed ? 'Include' : 'none') + '">' + (modelNamed ? '分组命名由模型生成' : '由确定性算法聚类') + '</span></h2>' +
       '<p class="muted">按标题/摘要/关键词语义聚类（确定性 TF-IDF），横向为年份。点击文献点看代表文献与原文证据；分组可改名、合并、移动文献。</p>' +
       '<div class="row tight" style="margin:8px 0;flex-wrap:wrap">' +
       '<label class="muted">组数 <input type="number" id="themeK" value="' + (t.k || 4) + '" min="2" max="8" style="width:54px"></label>' +
@@ -1924,6 +1924,7 @@
     if (!kids.length) return;
     if (!state.accOpen) state.accOpen = {};
     let accN = 0;
+    const tocItems = [];
     kids.forEach((el, idx) => {
       const h = el.querySelector("h2");
       if (!h) return;
@@ -1934,8 +1935,11 @@
       const det = document.createElement("details");
       det.className = "acc";
       det.dataset.acc = key;
-      const defOpen = /PRISMA|主题地图|研究方向|交互式/.test(titleText);
+      const defOpen = /筛选结果总览|PRISMA|主题地图|研究方向|交互式/.test(titleText);
       det.open = state.accOpen[key] == null ? defOpen : !!state.accOpen[key];
+      det.id = "map-sec-" + accN;
+      const hc = h.cloneNode(true); hc.querySelectorAll(".pill").forEach(p => p.remove());
+      tocItems.push({ id: det.id, label: (hc.textContent || "").replace(/\s+/g, " ").trim() });
       const sum = document.createElement("summary");
       sum.innerHTML = '<span class="acc-num">' + String(accN).padStart(2, "0") + '</span>' +
         '<span class="acc-head">' + rawHtml.replace(/^\s*[①②③④⑤⑥⑦⑧⑨⑩]\s*/, "") + '</span>' +
@@ -1946,6 +1950,29 @@
       el.classList.add("acc-card");
       h.classList.add("acc-orig-h2");
     });
+
+    const oldToc = box.querySelector(".map-toc");
+    if (oldToc) oldToc.remove();
+    const toc = document.createElement("nav");
+    toc.className = "map-toc";
+    toc.setAttribute("aria-label", "文献地图目录");
+    toc.innerHTML = '<div class="map-toc-head"><b>文献地图 · 目录</b><span class="muted">从总览读到方向，点一项目录直接展开</span></div>' +
+      '<div class="map-toc-list">' + tocItems.map((t, i) =>
+        '<button type="button" data-mapjump="' + t.id + '"><span class="acc-num">' + String(i + 1).padStart(2, "0") + '</span>' + esc(t.label) + '</button>').join("") + '</div>';
+    box.insertBefore(toc, box.firstChild);
+
+    if (!document.body.dataset.maptoc) {
+      document.body.dataset.maptoc = "1";
+      document.addEventListener("click", e => {
+        const b = e.target.closest("[data-mapjump]");
+        if (!b) return;
+        const d = document.getElementById(b.dataset.mapjump);
+        if (!d) return;
+        d.open = true;
+        d.scrollIntoView({ behavior: "smooth", block: "start" });
+        if (state.accOpen && d.dataset.acc) state.accOpen[d.dataset.acc] = true;
+      });
+    }
   }
   function viewMap() {
     const p = state.project;
@@ -1966,8 +1993,8 @@
     const fp = p.importInfo ? p.importInfo.fingerprint : C.poolFingerprint(p.records);
     const list = y => inc.filter(r => String(r.year) === y).map(r => '<li>' + esc(r.title) + ' <span style="font-size:11px">' + doiLink(r) + '</span><div class="muted">' + esc(r.journal || "") + '</div></li>').join("");
     const stat = (t, n) => '<dt class="muted">' + t + '</dt><dd>' + n + '</dd>';
-    return exportReportCard(p) + prismaPanel(p) + resultsSummaryPanel(p) + studyTablePanel(p) + excludedTablePanel(p) + studyWallPanel(p) + figureChartsPanel(p) + thematicPanel(p) +
-      '<div class="atlas"><div class="atlas-canvas"><h2>' + esc(p.name) + ' · 纳入文献年份分布</h2><p class="muted">点一根柱子，看这一年的文献。</p>' +
+    return resultsSummaryPanel(p) + prismaPanel(p) + studyTablePanel(p) + excludedTablePanel(p) + studyWallPanel(p) + figureChartsPanel(p) + thematicPanel(p) +
+      '<div class="atlas"><div class="atlas-canvas"><h2>纳入文献年份分布</h2><p class="muted">点一根柱子，看这一年的文献。</p>' +
       (yKeys.length ? '<div class="atlas-years">' + yKeys.map(y => '<button type="button" popovertarget="yr-' + esc(y) + '"><b>' + years[y] + '</b><i style="height:' + (years[y] / maxY * 80) + '%"></i><span class="muted">' + esc(y) + '</span></button>').join("") + '</div>' +
         yKeys.map(y => '<div class="drawer" id="yr-' + esc(y) + '" popover><h2>' + esc(y) + ' 年</h2><ul>' + list(y) + '</ul><button type="button" popovertarget="yr-' + esc(y) + '" popovertargetaction="hide">关闭</button></div>').join("")
         : '<div class="empty"><b>尚无纳入文献</b><br>完成筛选后，这里会画出年份分布。</div>') + '</div>' +
@@ -1976,7 +2003,7 @@
       '<h2>关键词命中</h2>' + (topKw.length ? topKw.map(([k, n]) => '<div class="row tight" style="justify-content:space-between"><span>' + esc(k) + '</span><b>' + n + '</b></div>').join("") : '<p class="muted">配置高亮词后显示</p>') +
       (isSolo(p) ? '' : '<p class="muted">一致性 ' + fmt(rep.agreement) + ' · Kappa ' + kf(rep.kappa3) + ' · 分歧 ' + rep.disagreements.length + ' · 存疑 ' + rep.unclear.length + '</p>') +
       '<p class="muted">记录池指纹 <code>' + esc(fp) + '</code></p><button class="btn-sm no-print" id="btnPrint" type="button">打印 / 存为 PDF</button></aside></div>' +
-      discoverySection();
+      discoverySection() + exportReportCard(p);
   }
 
   /* ---------- Phase 2B-2: interactive map + DOI-verified direction report (initiator, after reveal) ---------- */
@@ -2044,7 +2071,7 @@
       body + '</div>';
   }
   function discoverySection() {
-    if (!(state.backend && API.auth() && API.auth().role === "A" && (!collab.active || collab.revealed))) return "";
+    if (!(state.backend && API.auth() && (!collab.active || collab.revealed))) return "";
     const data = state.mapData, rep = state.discoveryReport;
     const review = reviewHintsSection();
     const clustering = data ? (data.clusters || []).map(c => c.id + "：" + esc((c.keywords || []).join(", "))).join("；") : "";
