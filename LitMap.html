@@ -3797,6 +3797,9 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
             '<p class="muted">创建于 ' + esc(String(info.created_at || "").slice(0, 10)) + ' · 负责人 ' + esc(a.nickname || "未填昵称") + '</p>') : "") +
         '<p class="muted">你以 ' + (isA ? '筛选者 A（负责人）' : '筛选者 B（参与者）') + ' 身份参与「' + esc(state.project && collab.active ? state.project.name : "协作项目") + '」' +
         (a.nickname ? ' · ' + esc(a.nickname) : '') + '。</p>' +
+        (isA && collab.members && collab.members.some(m => m.role === "B")
+          ? '<div class="hint">同伴已加入：<b>' + esc((collab.members.find(m => m.role === "B") || {}).nickname || "筛选者 B") + '</b> · 各自盲筛，都锁定后揭盲对照。</div>'
+          : '') +
         (isA
           ? (code
             ? '<div class="hint">邀请码：<code style="font-size:16px;letter-spacing:2px">' + esc(code) + '</code>　发给同伴，对方在「通过邀请码加入」中填写即可。' +
@@ -5739,6 +5742,10 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
         B: (prev && prev.id === pr.id && prev.coderName.B) || (a.role === "B" ? a.nickname || "Screener B" : "Screener B")
       }
     };
+    if (prog && prog.member_names) {
+      if (prog.member_names.A) state.project.coderName.A = prog.member_names.A;
+      if (prog.member_names.B) state.project.coderName.B = prog.member_names.B;
+    }
     collab.active = true;
     collab.solo = false;
     collab.role = a.role;
@@ -5774,6 +5781,7 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
         try {
           const room = await API.getRoom();
           collab.room = room.room;
+          collab.members = room.members || [];
           API.setRoomCode(room.room.code || "");
           collab.solo = !(room.members || []).some(m => m.role === "B");
           const byRole = {};
@@ -5804,8 +5812,9 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
     const poolChanged = prog.pool_count !== prev.pool_count || prog.pool_fingerprint !== prev.pool_fingerprint;
     const justRevealed = prog.revealed && !collab.revealed;
     const justUnrevealed = !prog.revealed && collab.revealed;
+    const membersChanged = JSON.stringify(prog.member_names || null) !== JSON.stringify(prev.member_names || null);
     if (!changed && !poolChanged && !justRevealed && !justUnrevealed) return;
-    if (poolChanged || justRevealed || justUnrevealed) { await loadCollabProject(); }
+    if (poolChanged || justRevealed || justUnrevealed || membersChanged) { await loadCollabProject(); }
     else {
       collab.progress = prog;
       state.project.locked = { A: !!prog.locked.A, B: !!prog.locked.B };

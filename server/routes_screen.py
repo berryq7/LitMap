@@ -93,6 +93,8 @@ def _progress(conn, project_id: str) -> dict:
         "pool_count": pool["count"],
         "pool_fingerprint": pool["fingerprint"],
         "updated_at": project["updated_at"],
+        # who is in the room (drives the 2s poll so A notices when B joins)
+        "member_names": {role: members[role]["nickname"] for role in ROLES if role in members},
     }
 
 
