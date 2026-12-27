@@ -24,3 +24,6 @@ secrets/
 
 # Layer working backups (not part of the repo)
 *.bak_*
+
+# Design previews (screenshots / demos, not shipped)
+demo_preview/

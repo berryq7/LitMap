@@ -181,6 +181,8 @@
     const focusKey = focusSelector(document.activeElement);
     window.LitFX.before();
     box.innerHTML = html;
+    insertPageHero();
+    if (state.page === "map") enhanceMapPanels();
     if (state.page === "screen") {
       bindScreenKeys(); paintMarks();
       const abs = box.querySelector(".screen-pin-abs");
@@ -189,6 +191,10 @@
     if (focusKey) { const el = box.querySelector(focusKey); if (el) el.focus({ preventScroll: true }); }
     window.LitFX.after();
     if (state.page === "map") { drawMapCharts(); drawFigureCharts(); }
+    if (state.page === "home") mountWoodland();
+    if (state.page === "home") bindHeroArt3D();
+    runHeroFlip();
+    bindReveal();
   }
 
   /* Re-rendering replaces the DOM; remember which button had keyboard focus. */
@@ -281,6 +287,187 @@
       '<div style="margin-top:10px"><button class="primary" id="btnCollabJoin">加入协作项目</button></div></div></div>' +
       '<div class="hint">本机已有的单机项目仍保留在下方，可随时打开；直接双击打开 LitMap.html 时仅显示单机模式。</div></details>';
   }
+  const LOGO_MARK = '<span class="logo-seal" aria-hidden="true"></span>';
+  function heroNext(proj) {
+    const n = proj.records.length, a = Object.keys(proj.labels.A).length, b = Object.keys(proj.labels.B).length;
+    const rep = C.agreementReport(proj.labels.A, proj.labels.B, proj.records);
+    const open = Array.from(new Set(rep.disagreements.concat(rep.unclear))).filter(id => !proj.arbitration[id]).length;
+    if (!n) return { page: "import", line: "先放进一批文献" };
+    if (isSolo(proj) && a < n) return { page: "screen", line: "读到第 " + a + " 篇，共 " + n + " 篇" };
+    if (!isSolo(proj) && (a < n || b < n)) return { page: "screen", line: "A " + a + " / " + n + " · B " + b + " / " + n };
+    if (open) return { page: "validate", line: "还有 " + open + " 篇需要决定" };
+    return { page: "map", line: "文献已经整理好了" };
+  }
+  function heroPct(proj) {
+    const n = proj.records.length, a = Object.keys(proj.labels.A).length, b = Object.keys(proj.labels.B).length;
+    if (!n) return 0;
+    return Math.max(0, Math.min(1, isSolo(proj) ? a / n : (a + b) / (2 * n)));
+  }
+  const ring = (v, text) => '<svg class="ring" viewBox="0 0 120 120" role="img" aria-label="' + text + '"><circle cx="60" cy="60" r="52"/><circle class="val" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="' + Math.max(0, Math.min(100, v * 100)) + ' 100"/><text x="60" y="68">' + text + '</text></svg>';
+  function heroProgressCard(p, last) {
+    if (collab.active || !last) return "";
+    const proj = p || last, nx = heroNext(proj), pct = heroPct(proj), open = !!p;
+    const go = open
+      ? '<button class="primary hp-go" data-page="' + nx.page + '">继续采摘 →</button>'
+      : '<button class="primary hp-go" data-open="' + esc(proj.id) + '">继续采摘 →</button>';
+    return '<div class="hero-progress" id="heroProgress">' +
+      '<div class="hp-kicker">' + (open ? "当前项目" : "上次的项目") + '</div>' +
+      '<div class="hp-name">' + esc(proj.name) + '</div>' +
+      '<div class="hp-row">' + ring(pct, Math.round(pct * 100) + "%") +
+      '<div class="hp-info"><div class="hp-count">' + esc(nx.line) + '</div>' + go +
+      '</div>' +
+      '</div></div>';
+  }
+  /* Hero deck: 4 张卡，点谁谁到最上层 */
+  const HA_CARDS = [
+    { key: "nook", label: "插画：绿色扶手椅与书架", cap: "field notes · 阅读角的午后" },
+    { key: "flowers", label: "插画：书堆与花", cap: "field notes · 书堆与花" },
+    { key: "ladder", label: "插画：图书馆里爬上梯子的女孩", cap: "field notes · 爬上梯子" },
+    { key: "shelf", label: "插画：灯下的书架", cap: "field notes · 灯下那一格" }
+  ];
+  let heroTop = 0;
+  function applyHeroSlots() {
+    const art = document.getElementById("heroArt");
+    if (!art) return;
+    const cards = art.querySelectorAll(".ha-card");
+    const n = HA_CARDS.length;
+    cards.forEach(c => {
+      const i = HA_CARDS.findIndex(x => x.key === c.dataset.key);
+      if (i >= 0) c.dataset.slot = String((i - heroTop + n) % n);
+    });
+    const cap = document.getElementById("haCap");
+    if (cap) cap.textContent = HA_CARDS[heroTop].cap;
+  }
+  /* Hero 3D: 指针倾斜视差 + 点击「抽出」卡片 */
+  /* ===== 共享元素：图鉴 → 页面头图（FLIP / WAAPI） ===== */
+  const PAGE_HERO = {};
+  let heroFlip = null;
+
+  function insertPageHero() {
+    const a = PAGE_HERO[state.page];
+    if (!a) return;
+    const box = $("content");
+    if (!box || box.querySelector(".page-hero")) return;
+    const el = document.createElement("div");
+    el.className = "page-hero";
+    el.setAttribute("data-no-enter", "");
+    el.innerHTML = '<div class="page-hero-art" data-art="' + a[0] + '" aria-hidden="true"></div><span class="page-hero-cap">' + a[1] + '</span>';
+    box.insertBefore(el, box.firstChild);
+  }
+
+  function flipTo(el, from) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    const sx = from.width / r.width, sy = from.height / r.height;
+    const dx = from.left - r.left, dy = from.top - r.top;
+    el.animate([
+      { transformOrigin: "top left", transform: "translate(" + dx + "px," + dy + "px) scale(" + sx + "," + sy + ")" },
+      { transformOrigin: "top left", transform: "none" }
+    ], { duration: 520, easing: "cubic-bezier(.22,1,.36,1)" });
+  }
+
+  function runHeroFlip() {
+    const f = heroFlip;
+    heroFlip = null;
+    if (!f) return;
+    if (f.kind === "to" && state.page === f.page) {
+      const el = document.querySelector(".page-hero-art");
+      if (el) flipTo(el, f.rect);
+    } else if (f.kind === "back" && state.page === "home") {
+      const g = document.querySelector('.paper-gallery .pg[data-page="' + f.from + '"] .pg-ph');
+      if (g) flipTo(g, f.rect);
+    }
+  }
+
+  /* ===== 滚动叙事：图鉴四格进视口逐张出现 ===== */
+  function bindReveal() {
+    if (!("IntersectionObserver" in window)) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const els = Array.from(document.querySelectorAll("#content .paper-gallery .pg"));
+    if (!els.length) return;
+    els.forEach((el, i) => { el.classList.add("rv"); el.style.transitionDelay = (i * 70) + "ms"; });
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(en => { if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); } });
+    }, { threshold: .12 });
+    els.forEach(el => io.observe(el));
+  }
+
+  function bindHeroArt3D() {
+    const art = document.getElementById("heroArt");
+    if (!art) return;
+    let raf = 0, tx = 0, ty = 0;
+    art.addEventListener("pointermove", e => {
+      const r = art.getBoundingClientRect();
+      tx = Math.max(-1, Math.min(1, ((e.clientX - r.left) / Math.max(1, r.width) - .5) * 2));
+      ty = Math.max(-1, Math.min(1, ((e.clientY - r.top) / Math.max(1, r.height) - .5) * 2));
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        art.style.setProperty("--tx", tx.toFixed(3));
+        art.style.setProperty("--ty", ty.toFixed(3));
+      });
+    });
+    art.addEventListener("pointerleave", () => { art.style.setProperty("--tx", "0"); art.style.setProperty("--ty", "0"); });
+    let drag = null, suppressClick = false;
+    art.addEventListener("pointerdown", e => {
+      if (e.button !== 0 || e.target.closest("button, a")) return;
+      const card = e.target.closest(".ha-card");
+      if (!card || card.dataset.slot !== "0") return;
+      drag = { card: card, x0: e.clientX, y0: e.clientY, dx: 0, dy: 0, moved: false, id: e.pointerId };
+      try { art.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    });
+    art.addEventListener("pointermove", e => {
+      if (!drag || e.pointerId !== drag.id) return;
+      drag.dx = e.clientX - drag.x0; drag.dy = e.clientY - drag.y0;
+      if (!drag.moved && Math.hypot(drag.dx, drag.dy) > 8) { drag.moved = true; drag.card.style.transition = "none"; }
+      if (!drag.moved) return;
+      drag.card.style.translate = drag.dx + "px " + (drag.dy * .25) + "px";
+      drag.card.style.rotate = Math.max(-14, Math.min(14, drag.dx * .03)) + "deg";
+      drag.card.style.opacity = String(Math.max(.15, 1 - Math.abs(drag.dx) / 380));
+    });
+    const endDrag = e => {
+      if (!drag) return;
+      const d = drag; drag = null;
+      if (!d.moved) return;
+      suppressClick = true; setTimeout(() => { suppressClick = false; }, 80);
+      const dx = d.dx;
+      const clear = () => { d.card.style.transition = ""; d.card.style.translate = ""; d.card.style.rotate = ""; d.card.style.opacity = ""; };
+      if (Math.abs(dx) >= 70) {
+        const dir = dx > 0 ? 1 : -1;
+        const next = (heroTop + dir + HA_CARDS.length) % HA_CARDS.length;
+        // 不飞出消失：清掉拖拽内联样式 → 切换 slot，让 CSS spring 过渡把它收回牌堆后层
+        clear();
+        heroTop = next; applyHeroSlots();
+      } else {
+        const a = d.card.animate([
+          { translate: dx + "px " + (d.dy * .25) + "px", rotate: Math.max(-14, Math.min(14, dx * .03)) + "deg" },
+          { translate: "0px 0px", rotate: "0deg" }
+        ], { duration: 380, easing: "cubic-bezier(.34,1.3,.5,1)" });
+        let doneB = false;
+        const fireB = () => { if (doneB) return; doneB = true; clear(); };
+        if (a && a.finished) a.finished.then(fireB, fireB);
+        setTimeout(fireB, 420);
+      }
+    };
+    art.addEventListener("pointerup", endDrag);
+    art.addEventListener("pointercancel", endDrag);
+    art.addEventListener("click", e => {
+      if (suppressClick) return;
+      if (e.target.closest("button, a")) return;
+      const card = e.target.closest(".ha-card");
+      if (!card) return;
+      const i = HA_CARDS.findIndex(x => x.key === card.dataset.key);
+      if (i >= 0 && i !== heroTop) { heroTop = i; applyHeroSlots(); }
+    });
+    art.addEventListener("keydown", e => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      const card = e.target.closest(".ha-card");
+      if (!card) return;
+      e.preventDefault();
+      const i = HA_CARDS.findIndex(x => x.key === card.dataset.key);
+      if (i >= 0 && i !== heroTop) { heroTop = i; applyHeroSlots(); }
+    });
+  }
   function viewHome() {
     const list = window.LitFX.sort(S.list());
     const p = state.project;
@@ -292,11 +479,31 @@
       '<button class="btn-sm" data-rename="' + esc(x.id) + '">改名</button>' +
       '<button class="btn-sm btn-danger" data-del="' + esc(x.id) + '">删除</button></div></div>'
     ).join("");
-    const projects = '<div class="card"><h2>已有项目</h2>' + (list.length > 1 ? window.LitFX.sortBar() : "") + (rows || '<div class="empty"><b>还没有项目</b><br>先在下方填写名称，点「新建项目」。</div>') + '</div>';
-    const intro = '<div class="intro"><h1>把一堆文献，<br>读成一张<em>地图</em></h1><p>从研究问题出发，检索、筛选、整理，看清一个领域写过什么。</p></div>';
+    const projects = '<div class="card scrap-projects"><h2>已有项目</h2>' + (list.length > 1 ? window.LitFX.sortBar() : "") + (rows || '<div class="empty"><b>还没有项目</b><br>先在下方填写名称，点「新建项目」。</div>') + '</div>';
     const last = p || list[0];
-    const hero = !collab.active && last ? (p ? heroCard(p) : '<div class="card hero"><div><span class="muted">上次的项目</span><h1>' + esc(last.name) + '</h1><button class="primary" data-open="' + esc(last.id) + '">继续 →</button></div></div>') : "";
-    return '<div class="home-top">' + intro + hero + '</div>' + projects + '<div class="card create"><h2>新建项目</h2><p class="muted">' +
+    const stage = '<section class="hero-stage" id="heroStage">' +
+      '<div class="hero-copy"><span class="hero-kicker">' + LOGO_MARK + 'LitMap · 文献综述林地</span>' +
+      '<h1 class="hero-title"><span class="ht-line"><span class="ht-in">穿过文献林地，</span></span><br><span class="ht-line"><span class="ht-in">把沿途拾起的</span><em class="ht-in">绘成地图</em></span></h1>' +
+      '<p class="hero-en">Forage through the noise. Map what matters.</p>' +
+      heroProgressCard(p, last) + '</div>' +
+      '<div class="hero-art" id="heroArt">' +
+      '<span class="scrap-tape scrap-tape-hero" aria-hidden="true"></span>' +
+      '<div class="ha-deck">' +
+      HA_CARDS.map((c, i) => '<div class="ha-card ha-' + c.key + '" data-key="' + c.key + '" data-slot="' + ((i - heroTop + HA_CARDS.length) % HA_CARDS.length) + '" role="img" tabindex="0" aria-label="' + c.label + '"></div>').join('') +
+      '</div>' +
+      '<span class="ha-spark" aria-hidden="true">✦</span>' +
+      '<span class="ha-cap" id="haCap">' + HA_CARDS[heroTop].cap + '</span>' +
+      '</div>' +
+      '<div class="hero-marquee" aria-hidden="true"><span>FORAGE THROUGH THE NOISE ✦ MAP WHAT MATTERS ✦ 穿过文献林地 ✦ 把沿途拾起的绘成地图 ✦ </span><span>FORAGE THROUGH THE NOISE ✦ MAP WHAT MATTERS ✦ 穿过文献林地 ✦ 把沿途拾起的绘成地图 ✦ </span></div>' +
+      '</section>';
+    const gallery = '<div class="gal-hint">四步走完一次综述 · 点任意一格进入</div>' +
+      '<div class="paper-gallery">' +
+      '<button type="button" class="pg pg-1" data-page="query" aria-label="01 检索策略：灯下那一格，进入检索策略"><span class="pg-ph" role="img" aria-label="插画：灯下的书架"></span><span class="pg-cap"><b>01</b> 检索策略 —— 灯下那一格 <i>→</i></span></button>' +
+      '<button type="button" class="pg pg-2" data-page="import" aria-label="02 文献池：LIBRERIA，进入导入文献池"><span class="pg-ph" role="img" aria-label="插画：LIBRERIA 书店"></span><span class="pg-cap"><b>02</b> 文献池 —— LIBRERIA <i>→</i></span></button>' +
+      '<button type="button" class="pg pg-3" data-page="screen" aria-label="03 筛选：爬上梯子，进入文献筛选"><span class="pg-ph" role="img" aria-label="插画：图书馆里爬上梯子的女孩"></span><span class="pg-cap"><b>03</b> 筛选 —— 爬上梯子 <i>→</i></span></button>' +
+      '<button type="button" class="pg pg-4" data-page="map" aria-label="04 文献地图：书脊上的街道，进入文献地图"><span class="pg-ph" role="img" aria-label="插画：书脊上的作家街道"></span><span class="pg-cap"><b>04</b> 文献地图 —— 书脊上的街道 <i>→</i></span></button>' +
+      '</div>';
+    return stage + gallery + projects + '<div class="card create"><h2>新建项目</h2><p class="muted">' +
       (state.backend && !API.auth()
         ? '新建一个单人综述项目，数据保存在服务器；创建后可凭邀请码邀请同伴一起盲筛（可选）。'
         : '给这次综述起个名字，通常就是你想弄清楚的问题。数据只保存在这个浏览器里。') + '</p>' +
@@ -304,20 +511,6 @@
       '<button id="btnNew">新建项目</button></div></div>' + collabHome();
   }
 
-  const ring = (v, text) => '<svg class="ring" viewBox="0 0 120 120" role="img" aria-label="' + text + '"><circle cx="60" cy="60" r="52"/><circle class="val" cx="60" cy="60" r="52" pathLength="100" stroke-dasharray="' + Math.max(0, Math.min(100, v * 100)) + ' 100"/><text x="60" y="68">' + text + '</text></svg>';
-  function heroCard(p) {
-    const n = p.records.length, a = Object.keys(p.labels.A).length, b = Object.keys(p.labels.B).length;
-    const rep = C.agreementReport(p.labels.A, p.labels.B, p.records);
-    const open = Array.from(new Set(rep.disagreements.concat(rep.unclear))).filter(id => !p.arbitration[id]).length;
-    const next = !n ? ["import", "导入文献", "先放进一批文献"]
-      : (isSolo(p) && a < n) ? ["screen", "继续筛选", "读到第 " + a + " 篇，共 " + n + " 篇"]
-      : (!isSolo(p) && (a < n || b < n)) ? ["screen", "继续筛选", "A " + a + " / " + n + " · B " + b + " / " + n]
-      : open ? ["validate", "去仲裁", "还有 " + open + " 篇需要决定"]
-      : ["map", "查看文献地图", "文献已经整理好了"];
-    const done = !n ? 0 : isSolo(p) ? a / n : (a + b) / (2 * n);
-    return '<div class="card hero"><div><span class="muted">' + esc(p.name) + '</span><h1>' + next[2] + '</h1>' +
-      '<button class="primary" data-page="' + next[0] + '">' + next[1] + ' →</button>' + (n && next[0] !== "map" ? ' <button class="btn-ghost" data-page="map">先看文献地图</button>' : '') + '</div>' + ring(done, Math.round(done * 100) + "%") + '</div>';
-  }
   /* Plain-language Kappa bands (Landis & Koch, 1977). */
   function kappaHero(rep, p) {
     const k = rep.kappa3;
@@ -329,6 +522,347 @@
       (left ? "还有 " + left + " 篇等待仲裁" : "全部分歧已解决") + '</p>' +
       '</div>' + ring(k, k.toFixed(2)) + '</div>';
   }
+
+  /* ---------- 首页 Hero：2.5D 微缩林地（纯 Canvas 2D；拖动惯性 / 视差 / 翻转成网络） ---------- */
+  let woodRaf = 0;
+  let heroMapOpen = false;
+  let woodTheta = 0.35;
+  let woodTilt = 0;
+  let woodVel = 0;
+  const woodPar = { x: 0, y: 0 };
+  const woodParT = { x: 0, y: 0 };
+  const WOOD_SKIN = { pink: "#F42C6D", olive: "#A3B14E", light: "#0095B6" };
+  function woodAccent() {
+    const skin = document.documentElement.dataset.skin || "pink";
+    return WOOD_SKIN[skin] || WOOD_SKIN.pink;
+  }
+  function woodHexA(hex, a) {
+    const h = String(hex || "").replace("#", "");
+    const s = h.length === 3 ? h.split("").map(c => c + c).join("") : h;
+    const n = parseInt(s, 16) || 0;
+    return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a + ")";
+  }
+  function woodRoundRect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+  function mountWoodland() {
+    const cv = document.getElementById("woodlandCanvas");
+    if (!cv) return;
+    if (woodRaf) { cancelAnimationFrame(woodRaf); woodRaf = 0; }
+    const ctx = cv.getContext("2d");
+    if (!ctx) return;
+    const rect = cv.getBoundingClientRect();
+    const W = Math.max(240, Math.round(rect.width || 420));
+    const H = Math.max(180, Math.round(rect.height || 240));
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const proj = state.project || S.list()[0];
+    const pct = proj ? heroPct(proj) : 0;
+
+    const cx = W * 0.5, cy = H * 0.44;
+    const RX = Math.min(W * 0.36, 176), RY0 = RX * 0.46, HZ0 = RX * 0.36;
+
+    let seed = 20261227;
+    const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+    const PATH_N = 28, path = [];
+    for (let i = 0; i <= PATH_N; i++) {
+      const t = i / PATH_N;
+      const u = (1 - t) * (1 - t) * 0.1 + 2 * (1 - t) * t * 0.5 + t * t * 0.9;
+      const v = (1 - t) * (1 - t) * 0.88 + 2 * (1 - t) * t * 0.5 + t * t * 0.12;
+      path.push([u, v]);
+    }
+
+    const FRUIT_N = Math.max(6, Math.min(16, proj ? proj.records.length : 12));
+    const fruits = [];
+    for (let i = 0; i < FRUIT_N; i++) {
+      const u = 0.08 + rnd() * 0.84, v = 0.08 + rnd() * 0.84;
+      let best = 1, bestD = 9;
+      path.forEach(([pu, pv], j) => { const d = (pu - u) * (pu - u) + (pv - v) * (pv - v); if (d < bestD) { bestD = d; best = j / PATH_N; } });
+      fruits.push({ u: u, v: v, t: best, r: 2.6 + rnd() * 2.2, ph: rnd() * 6.283 });
+    }
+    fruits.sort((a, b) => a.t - b.t);
+    const collected = Math.min(fruits.length, Math.round(pct * fruits.length));
+    const netCx = cx, netCy = cy + H * 0.06;
+    const net = fruits.map((f, i) => {
+      const ang = (i / fruits.length) * 6.283 - 1.5708;
+      const rad = Math.min(W, H * 1.7) * (0.24 + (i % 3) * 0.06);
+      return [netCx + Math.cos(ang) * rad * 1.28, netCy + Math.sin(ang) * rad * 0.6];
+    });
+    const edges = [];
+    for (let i = 0; i < fruits.length; i++) {
+      edges.push([i, (i + 1) % fruits.length]);
+      if (i % 3 === 0) edges.push([i, (i + 5) % fruits.length]);
+    }
+
+    const bushes = [];
+    for (let i = 0; i < 16 && bushes.length < 7; i++) {
+      const u = 0.08 + rnd() * 0.84, v = 0.08 + rnd() * 0.84;
+      let near = 9; path.forEach(([pu, pv]) => { const d = Math.hypot(pu - u, pv - v); if (d < near) near = d; });
+      if (near < 0.11) continue;
+      bushes.push({ u: u, v: v, s: 0.7 + rnd() * 0.8 });
+    }
+
+    // 地表纹理：散点 / 草簇 / 石块
+    const specks = [];
+    for (let i = 0; i < 42; i++) specks.push({ u: rnd(), v: rnd(), r: 0.5 + rnd() * 1.1, a: 0.05 + rnd() * 0.13 });
+    const tufts = [];
+    for (let i = 0; i < 12; i++) tufts.push({ u: 0.08 + rnd() * 0.84, v: 0.08 + rnd() * 0.84, s: 0.7 + rnd() * 0.6 });
+    const stones = [];
+    for (let i = 0; i < 6; i++) stones.push({ u: 0.1 + rnd() * 0.8, v: 0.1 + rnd() * 0.8, r: 1.4 + rnd() * 1.8 });
+    const motes = [];
+    for (let i = 0; i < 18; i++) motes.push({ x: rnd(), y: rnd(), z: rnd(), ph: rnd() * 6.283 });
+
+    const reduce = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+
+    function pr(u, v, h) {
+      const x = u - 0.5, z = v - 0.5;
+      const c = Math.cos(woodTheta), s = Math.sin(woodTheta);
+      const xr = x * c - z * s, zr = x * s + z * c;
+      const ry = RY0 * (1 + woodTilt * 0.22);
+      const hz = HZ0 * (1 + Math.abs(woodTilt) * 0.1);
+      return [cx + (xr - zr) * RX, cy + (xr + zr) * ry - (h || 0) * hz, xr + zr];
+    }
+
+    let expand = heroMapOpen ? 1 : 0;
+    let expandTarget = expand, expandT0 = 0, expandFrom = expand;
+    let dragging = false, dragX = 0, lastT = 0, lastMoveT = 0;
+
+    function draw(now) {
+      const accent = woodAccent();
+      const ease = expand * expand * (3 - 2 * expand);
+      const rt = RY0 * (1 + woodTilt * 0.22);
+      const flipSk = Math.cos(ease * Math.PI / 2);     // 1 → 0：岛体横向翻转收拢
+      const islandA = 1 - ease;                         // 展开时岛体淡出
+      ctx.clearRect(0, 0, W, H);
+
+      if (islandA > 0.02) {
+        ctx.save();
+        ctx.globalAlpha = islandA;
+        ctx.translate(cx, 0); ctx.scale(Math.max(0.02, flipSk), 1); ctx.translate(-cx, 0);
+
+        // 岛下阴影
+        const sy = cy + rt * 2 + 18;
+        const sg = ctx.createRadialGradient(cx, sy, 4, cx, sy, RX * 1.1);
+        sg.addColorStop(0, "rgba(0,0,0,.42)"); sg.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = sg; ctx.beginPath(); ctx.ellipse(cx, sy, RX * 1.1, rt * 0.66, 0, 0, 6.283); ctx.fill();
+
+        // 小岛（旋转菱形 + 厚度）
+        const A = pr(0, 0, 0), B = pr(1, 0, 0), Cc = pr(1, 1, 0), D = pr(0, 1, 0);
+        const th = 15;
+        const poly = [A, B, Cc, D];
+        ctx.fillStyle = "#15121b";
+        ctx.beginPath();
+        poly.forEach((q, i) => { if (i === 0) ctx.moveTo(q[0], q[1] + th); else ctx.lineTo(q[0], q[1] + th); });
+        ctx.closePath(); ctx.fill();
+        const tg = ctx.createLinearGradient(cx, cy - rt, cx, cy + rt * 2);
+        tg.addColorStop(0, "#2b2736"); tg.addColorStop(1, "#1c1926");
+        ctx.fillStyle = tg;
+        ctx.beginPath();
+        poly.forEach((q, i) => { if (i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]); });
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = woodHexA(accent, 0.35); ctx.lineWidth = 1;
+        ctx.beginPath();
+        poly.forEach((q, i) => { if (i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]); });
+        ctx.closePath(); ctx.stroke();
+
+        // 小径
+        ctx.save();
+        ctx.lineCap = "round"; ctx.lineJoin = "round";
+        ctx.strokeStyle = "rgba(255,255,255,.09)"; ctx.lineWidth = 7;
+        ctx.beginPath();
+        path.forEach(([u, v], i) => { const q = pr(u, v, 0); if (i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]); });
+        ctx.stroke();
+        ctx.strokeStyle = woodHexA(accent, 0.4); ctx.lineWidth = 1.4; ctx.setLineDash([3, 6]);
+        ctx.beginPath();
+        path.forEach(([u, v], i) => { const q = pr(u, v, 0); if (i === 0) ctx.moveTo(q[0], q[1]); else ctx.lineTo(q[0], q[1]); });
+        ctx.stroke();
+        ctx.restore();
+
+        // 地表散点 / 草簇 / 石块
+        specks.forEach(sp => { const q = pr(sp.u, sp.v, 0.005); ctx.fillStyle = "rgba(255,255,255," + sp.a + ")"; ctx.beginPath(); ctx.arc(q[0], q[1], sp.r, 0, 6.283); ctx.fill(); });
+        tufts.forEach(tf => {
+          const q = pr(tf.u, tf.v, 0); const sf = tf.s * (RX / 170);
+          ctx.strokeStyle = "rgba(126,152,112,.55)"; ctx.lineWidth = 1;
+          for (let k = -1; k <= 1; k++) { ctx.beginPath(); ctx.moveTo(q[0], q[1]); ctx.lineTo(q[0] + k * 3.6 * sf, q[1] - (7 - Math.abs(k) * 2) * sf); ctx.stroke(); }
+        });
+        stones.forEach(st => { const q = pr(st.u, st.v, 0.01); ctx.fillStyle = "rgba(168,160,180,.32)"; ctx.beginPath(); ctx.ellipse(q[0], q[1], st.r, st.r * 0.6, 0, 0, 6.283); ctx.fill(); });
+
+        // 灌木 + 小人（按深度排序）
+        const ip = [];
+        bushes.forEach(b => { const q = pr(b.u, b.v, 0.02); ip.push({ d: q[2], k: "bush", q: q, b: b }); });
+        const pi = Math.max(0, Math.min(PATH_N, Math.round(pct * PATH_N)));
+        const q0 = path[pi]; const pq = pr(q0[0], q0[1], 0.03);
+        ip.push({ d: pq[2], k: "person", q: pq });
+        ip.sort((a, b) => a.d - b.d);
+        ip.forEach(it => {
+          if (it.k === "bush") {
+            const b = it.b, q = it.q, bx = q[0], by = q[1]; const s = b.s * (RX / 170);
+            ctx.strokeStyle = "#3a3340"; ctx.lineWidth = 1.4;
+            ctx.beginPath(); ctx.moveTo(bx, by); ctx.lineTo(bx, by - 9 * s); ctx.stroke();
+            const cols = ["#232a22", "#2c3529", "#364334"];
+            for (let k = 0; k < 3; k++) {
+              const w = (13 - k * 3) * s, hh = (10 - k * 2) * s, yy = by - (13 + k * 8) * s;
+              ctx.fillStyle = cols[k];
+              ctx.beginPath(); ctx.moveTo(bx, yy - hh); ctx.lineTo(bx + w, yy); ctx.lineTo(bx, yy + hh * 0.7); ctx.lineTo(bx - w, yy); ctx.closePath(); ctx.fill();
+              ctx.strokeStyle = "rgba(255,255,255,.07)"; ctx.lineWidth = 1;
+              ctx.beginPath(); ctx.moveTo(bx - w * 0.8, yy); ctx.lineTo(bx + w * 0.25, yy - hh * 0.8); ctx.stroke();
+            }
+            return;
+          }
+          const px = it.q[0], py = it.q[1];
+          const bob = reduce ? 0 : Math.sin(now / 520) * 1.1;
+          ctx.fillStyle = "rgba(0,0,0,.42)"; ctx.beginPath(); ctx.ellipse(px, py + 2, 9, 3.4, 0, 0, 6.283); ctx.fill();
+          ctx.fillStyle = "#2b2833";
+          ctx.beginPath(); ctx.moveTo(px - 5.5, py); ctx.lineTo(px + 5.5, py); ctx.lineTo(px + 3.6, py - 16 + bob); ctx.lineTo(px - 3.6, py - 16 + bob); ctx.closePath(); ctx.fill();
+          ctx.fillStyle = accent; ctx.fillRect(px - 4, py - 15 + bob, 8, 2.4);
+          ctx.fillStyle = "#f0e9e2"; ctx.beginPath(); ctx.arc(px, py - 20 + bob, 4, 0, 6.283); ctx.fill();
+          ctx.fillStyle = "#2b2833"; ctx.beginPath(); ctx.arc(px, py - 21.5 + bob, 4.4, Math.PI, 6.283); ctx.fill();
+          const lx = px + 10, ly = py - 9 + bob * 0.6;
+          const lg = ctx.createRadialGradient(lx, ly, 0, lx, ly, 15);
+          lg.addColorStop(0, woodHexA(accent, 0.95)); lg.addColorStop(0.35, woodHexA(accent, 0.4)); lg.addColorStop(1, woodHexA(accent, 0));
+          ctx.fillStyle = lg; ctx.beginPath(); ctx.arc(lx, ly, 15, 0, 6.283); ctx.fill();
+          ctx.fillStyle = "#fff6e0"; ctx.beginPath(); ctx.arc(lx, ly, 2, 0, 6.283); ctx.fill();
+          ctx.strokeStyle = "rgba(255,255,255,.5)"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(px + 4, py - 11 + bob); ctx.lineTo(lx - 1, ly - 2); ctx.stroke();
+        });
+
+        // 口袋徽标
+        const label = "口袋 ×" + collected;
+        ctx.font = "600 11px -apple-system,'PingFang SC',sans-serif";
+        const tw = ctx.measureText(label).width;
+        const ppx = pq[0], ppy = pq[1];
+        const bxx = Math.max(6, Math.min(W - tw - 25, ppx + 14));
+        const byy = Math.max(8, ppy - 50);
+        ctx.fillStyle = "rgba(17,17,20,.75)";
+        woodRoundRect(ctx, bxx, byy, tw + 16, 21, 10); ctx.fill();
+        ctx.strokeStyle = woodHexA(accent, 0.55); ctx.lineWidth = 1; woodRoundRect(ctx, bxx, byy, tw + 16, 21, 10); ctx.stroke();
+        ctx.fillStyle = "#f3eff2"; ctx.textBaseline = "middle";
+        ctx.fillText(label, bxx + 8, byy + 11.5);
+        ctx.restore();
+      }
+
+      // 果实屏幕位置（岛上 → 向外散开 + 网络缓慢自转）
+      const nspin = (now || 0) * 0.00012;
+      const ns = Math.sin(nspin), nc = Math.cos(nspin);
+      const fpos = fruits.map((f, i) => {
+        const a = pr(f.u, f.v, 0.03), b = net[i];
+        const bx = netCx + (b[0] - netCx) * nc - (b[1] - netCy) * ns;
+        const by = netCy + (b[0] - netCx) * ns + (b[1] - netCy) * nc;
+        return [a[0] + (bx - a[0]) * ease, a[1] + (by - a[1]) * ease, a[2]];
+      });
+
+      // 网络连线（展开后，流动辉光）
+      if (ease > 0.02) {
+        ctx.save(); ctx.globalAlpha = Math.min(1, ease) * 0.85; ctx.strokeStyle = accent; ctx.lineWidth = 1.4;
+        ctx.shadowColor = accent; ctx.shadowBlur = 9;
+        ctx.setLineDash([5, 7]); ctx.lineDashOffset = -(now / 55) % 12;
+        edges.forEach(([i, j]) => { if (i >= fpos.length || j >= fpos.length) return; ctx.beginPath(); ctx.moveTo(fpos[i][0], fpos[i][1]); ctx.lineTo(fpos[j][0], fpos[j][1]); ctx.stroke(); });
+        ctx.restore();
+      }
+
+      // 萤火微粒（环境飘浮）
+      motes.forEach(m => {
+        const mx = cx + (m.x - 0.5) * W * 1.05 + Math.sin(now / 2400 + m.ph) * 14;
+        const my = cy - 16 + (m.y - 0.5) * H * 0.78 + Math.cos(now / 3000 + m.ph) * 8 - m.z * 36;
+        const ma = 0.12 + 0.5 * Math.abs(Math.sin(now / 1500 + m.ph));
+        ctx.fillStyle = woodHexA(accent, ma * 0.75);
+        ctx.beginPath(); ctx.arc(mx, my, 1 + m.z * 1.4, 0, 6.283); ctx.fill();
+      });
+
+      // 发光果实（最上层）
+      fruits.forEach((f, i) => {
+        const x = fpos[i][0], y = fpos[i][1];
+        const isCol = i < collected;
+        const pulse = 0.78 + 0.22 * Math.sin(now / 700 + f.ph);
+        const alpha = ease > 0.2 ? 1 : (isCol ? 0.2 : 1);
+        const r = f.r * (ease > 0.2 ? 1 : pulse) * (0.75 + 0.35 * ease);
+        const g = ctx.createRadialGradient(x, y, 0, x, y, r * 5);
+        g.addColorStop(0, woodHexA(accent, 0.85 * alpha)); g.addColorStop(0.35, woodHexA(accent, 0.32 * alpha)); g.addColorStop(1, woodHexA(accent, 0));
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 5, 0, 6.283); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255," + (0.85 * alpha) + ")";
+        ctx.beginPath(); ctx.arc(x, y, Math.max(0.8, r * 0.55), 0, 6.283); ctx.fill();
+      });
+    }
+
+    // pointer：拖动（带惯性甩动）+ 竖直倾斜 + 指针视差
+    cv.style.cursor = "grab";
+    cv.addEventListener("pointerdown", e => {
+      dragging = true; dragX = e.clientX; lastMoveT = performance.now(); woodVel = 0; cv.style.cursor = "grabbing";
+      try { cv.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    });
+    cv.addEventListener("pointermove", e => {
+      if (dragging) {
+        const nowp = performance.now();
+        const dx = e.clientX - dragX; dragX = e.clientX;
+        const dth = dx * 0.012;
+        woodTheta += dth;
+        const dtm = Math.max(8, nowp - lastMoveT); lastMoveT = nowp;
+        woodVel = Math.max(-0.02, Math.min(0.02, dth / dtm));
+        if (reduce) draw(nowp);
+      }
+      const r = cv.getBoundingClientRect();
+      woodTilt += ((((e.clientY - r.top) / Math.max(1, r.height)) - 0.5) * 1.5 - woodTilt) * 0.22;
+    });
+    const endDrag = () => { dragging = false; cv.style.cursor = "grab"; };
+    cv.addEventListener("pointerup", endDrag);
+    cv.addEventListener("pointercancel", endDrag);
+    cv.addEventListener("dblclick", () => { woodTheta += Math.PI; });
+
+    // 视差：指针在 hero 内移动时，小岛 / 文案 / 卡片轻微错位
+    const stage = document.getElementById("heroStage");
+    if (stage) {
+      stage.addEventListener("pointermove", e => {
+        const r = stage.getBoundingClientRect();
+        woodParT.x = ((e.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2;
+        woodParT.y = ((e.clientY - r.top) / Math.max(1, r.height) - 0.5) * 2;
+      });
+      stage.addEventListener("pointerleave", () => { woodParT.x = 0; woodParT.y = 0; });
+    }
+
+    function frame(now) {
+      if (!cv.isConnected) { woodRaf = 0; return; }
+      const dt = Math.min(48, (now || 0) - (lastT || now || 0));
+      lastT = now || 0;
+      if (!dragging && !reduce) {
+        woodTheta += dt * 0.00022 + woodVel * dt;
+        woodVel *= Math.pow(0.9, dt / 16);
+        if (Math.abs(woodVel) < 0.0003) woodVel = 0;
+      }
+      woodPar.x += (woodParT.x - woodPar.x) * 0.085;
+      woodPar.y += (woodParT.y - woodPar.y) * 0.085;
+      if (stage) {
+        stage.style.setProperty("--parx", woodPar.x.toFixed(3));
+        stage.style.setProperty("--pary", woodPar.y.toFixed(3));
+      }
+      cv.style.transform = "translate(" + (woodPar.x * 10).toFixed(1) + "px," + (woodPar.y * 6).toFixed(1) + "px)";
+      const target = heroMapOpen ? 1 : 0;
+      if (target !== expandTarget) { expandTarget = target; expandFrom = expand; expandT0 = now || 0; }
+      const k = Math.min(1, Math.max(0, ((now || 0) - expandT0) / 650));
+      const ek = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      expand = expandFrom + (expandTarget - expandFrom) * ek;
+      draw(now || 0);
+      woodRaf = requestAnimationFrame(frame);
+    }
+
+    if (reduce) { draw(0); woodRaf = 0; }
+    else { woodRaf = requestAnimationFrame(frame); }
+  }
+
+  let woodResizeT = 0;
+  window.addEventListener("resize", () => {
+    if (state.page !== "home") return;
+    clearTimeout(woodResizeT); woodResizeT = setTimeout(mountWoodland, 160);
+  });
+  document.addEventListener("litmap-theme", () => { if (state.page === "home") mountWoodland(); });
 
   /* ---------- 1. query assistant ---------- */
   /* Phase 2B-1: server-hosted model (zero-config) with the same offline template as fallback.
@@ -455,7 +989,8 @@
         '</ol></div>' +
         (q.fallbackReason ? '<div class="banner error" style="margin:10px 0 0">' + esc(q.fallbackReason) + '，已回退到离线模板。</div>' : "") +
         '<div class="hint">' + esc(q.note || "") + '</div>' +
-        '<div style="margin-top:14px"><button class="primary" data-page="import">下一步 → 导入文献池</button></div></div>' : "");
+        '<div style="margin-top:14px"><button class="primary" data-page="import">下一步 → 导入文献池</button></div></div>' : "") +
+      (ts ? '' : '<div class="next-step"><span class="next-step-label">下一步</span><button class="btn" data-page="import">先去导入文献池 →</button><span class="muted">生成检索式后，再回到这里复制去 WoS 搜索。</span></div>');
   }
 
   /* ---------- 2. import ---------- */
@@ -1174,17 +1709,19 @@
       '</div></div>';
   }
   const figCharts = {};
-  function _figBar(labels, values, color) {
+  function _figBar(labels, values, color, ink) {
+    const c = ink || "#333";
     return { tooltip: { trigger: "axis" }, grid: { left: 6, right: 28, top: 8, bottom: 8, containLabel: true },
-      xAxis: { type: "value", minInterval: 1, axisLabel: { color: "#333" } },
-      yAxis: { type: "category", data: labels, axisLabel: { fontSize: 11, color: "#333" } },
-      series: [{ type: "bar", data: values, itemStyle: { color: color }, label: { show: true, position: "right", color: "#333" } }] };
+      xAxis: { type: "value", minInterval: 1, axisLabel: { color: c } },
+      yAxis: { type: "category", data: labels, axisLabel: { fontSize: 11, color: c } },
+      series: [{ type: "bar", data: values, itemStyle: { color: color }, label: { show: true, position: "right", color: c } }] };
   }
   function drawFigureCharts() {
     if (state.page !== "map" || !window.echarts || !state.project) return;
     const p = state.project, d = reportData(p);
     const mk = id => { const el = $(id); if (!el) return null; const c = window.echarts.init(el); mapCharts.push(c); return c; };
-    const ink = "#333", base = { textStyle: { color: ink }, backgroundColor: "#ffffff" };
+    const ink = cssVar("--ink") || "#333", bg = cssVar("--surface") || "#ffffff";
+    const base = { textStyle: { color: ink }, backgroundColor: bg };
     const cYear = mk("figYear");
     if (cYear) {
       figCharts.year = cYear;
@@ -1197,13 +1734,13 @@
     if (cJ) {
       figCharts.journal = cJ;
       const js = Object.entries(d.journals).sort((a, b) => b[1] - a[1]).slice(0, 10).reverse();
-      cJ.setOption(Object.assign({}, base, _figBar(js.map(x => x[0]), js.map(x => x[1]), "#c9a2ff")));
+      cJ.setOption(Object.assign({}, base, _figBar(js.map(x => x[0]), js.map(x => x[1]), "#c9a2ff", ink)));
     }
     const cK = mk("figKeyword");
     if (cK) {
       figCharts.keyword = cK;
       const ks = Object.entries(d.keywords).sort((a, b) => b[1] - a[1]).slice(0, 15).reverse();
-      cK.setOption(Object.assign({}, base, _figBar(ks.map(x => x[0]), ks.map(x => x[1]), "#7ef0c4")));
+      cK.setOption(Object.assign({}, base, _figBar(ks.map(x => x[0]), ks.map(x => x[1]), "#7ef0c4", ink)));
     }
     const cD = mk("figDecision");
     if (cD) {
@@ -1376,6 +1913,37 @@
       (t.view === "map" ? themeMapHtml(t, inc) : themeListHtml(t, inc)) +
       themeDetailHtml(t, inc) + '</div>';
   }
+  /* ---------- 地图页：把每个面板折成手风琴（<details>） ---------- */
+  function enhanceMapPanels() {
+    const box = $("content");
+    if (!box) return;
+    const kids = Array.from(box.children).filter(el => el.classList.contains("card") || el.classList.contains("atlas"));
+    if (!kids.length) return;
+    if (!state.accOpen) state.accOpen = {};
+    let accN = 0;
+    kids.forEach((el, idx) => {
+      const h = el.querySelector("h2");
+      if (!h) return;
+      accN++;
+      const rawHtml = h.innerHTML;
+      const titleText = (h.textContent || "").replace(/\s+/g, " ").trim();
+      const key = "p" + accN + ":" + titleText.slice(0, 24);
+      const det = document.createElement("details");
+      det.className = "acc";
+      det.dataset.acc = key;
+      const defOpen = /PRISMA|主题地图|研究方向|交互式/.test(titleText);
+      det.open = state.accOpen[key] == null ? defOpen : !!state.accOpen[key];
+      const sum = document.createElement("summary");
+      sum.innerHTML = '<span class="acc-num">' + String(accN).padStart(2, "0") + '</span>' +
+        '<span class="acc-head">' + rawHtml.replace(/^\s*[①②③④⑤⑥⑦⑧⑨⑩]\s*/, "") + '</span>' +
+        '<span class="acc-chev" aria-hidden="true"></span>';
+      det.appendChild(sum);
+      el.parentNode.insertBefore(det, el);
+      det.appendChild(el);
+      el.classList.add("acc-card");
+      h.classList.add("acc-orig-h2");
+    });
+  }
   function viewMap() {
     const p = state.project;
     if (collab.active && !collab.revealed) {
@@ -1399,7 +1967,7 @@
       '<div class="atlas"><div class="atlas-canvas"><h2>' + esc(p.name) + ' · 纳入文献年份分布</h2><p class="muted">点一根柱子，看这一年的文献。</p>' +
       (yKeys.length ? '<div class="atlas-years">' + yKeys.map(y => '<button type="button" popovertarget="yr-' + esc(y) + '"><b>' + years[y] + '</b><i style="height:' + (years[y] / maxY * 80) + '%"></i><span class="muted">' + esc(y) + '</span></button>').join("") + '</div>' +
         yKeys.map(y => '<div class="drawer" id="yr-' + esc(y) + '" popover><h2>' + esc(y) + ' 年</h2><ul>' + list(y) + '</ul><button type="button" popovertarget="yr-' + esc(y) + '" popovertargetaction="hide">关闭</button></div>').join("")
-        : '<div class="empty">尚无纳入文献。完成筛选后，这里会画出年份分布。</div>') + '</div>' +
+        : '<div class="empty"><b>尚无纳入文献</b><br>完成筛选后，这里会画出年份分布。</div>') + '</div>' +
       '<aside class="atlas-side"><dl>' + stat("导入", p.importInfo ? p.importInfo.rawCount : p.records.length) + stat("去重后", p.records.length) +
       stat("已筛选", isSolo(p) ? Object.keys(p.labels.A).length : Object.keys(p.labels.A).length + ' / ' + Object.keys(p.labels.B).length) + stat("最终纳入", inc.length) + '</dl>' +
       '<h2>关键词命中</h2>' + (topKw.length ? topKw.map(([k, n]) => '<div class="row tight" style="justify-content:space-between"><span>' + esc(k) + '</span><b>' + n + '</b></div>').join("") : '<p class="muted">配置高亮词后显示</p>') +
@@ -1507,6 +2075,7 @@
     return chart;
   }
   window.addEventListener("resize", () => mapCharts.forEach(c => c.resize()));
+  document.addEventListener("litmap-theme", () => { if (state.page === "map") render(); });
   /* Print with the light palette; charts are canvas, so they need a redraw. */
   let screenPalette = "";
   window.addEventListener("beforeprint", () => {
@@ -1755,6 +2324,16 @@
   }
 
   document.addEventListener("toggle", e => { if (e.target.id === "xchg") state.xchgOpen = e.target.open; }, true);
+  document.addEventListener("toggle", e => {
+    const el = e.target;
+    if (el && el.dataset && el.dataset.acc) {
+      if (state.accOpen) state.accOpen[el.dataset.acc] = el.open;
+      if (el.open && state.page === "map") {
+        const rs = () => mapCharts.forEach(c => { try { c.resize(); } catch (err) { /* ignore */ } });
+        rs(); requestAnimationFrame(rs);
+      }
+    }
+  }, true);
   function okToReplace(p) {
     const n = Object.keys(p.labels.A).length + Object.keys(p.labels.B).length;
     return !n || confirm("导入新文献池会清空已有的 " + n + " 条标注和仲裁结果。建议先导出项目备份。确定继续？");
@@ -1829,7 +2408,22 @@
     if (d.rename) { state.renaming = d.rename; render(); $("renameBox").select(); return; }
     if (d.renameSave) return saveRename(d.renameSave);
     if (d.renameCancel) { state.renaming = null; render(); return; }
-    if (d.page) return switchPage(d.page);
+    if (d.heroExpand) {
+      heroTop = (heroTop + 1) % HA_CARDS.length;
+      applyHeroSlots();
+      return;
+    }
+    if (d.page) {
+      const pgb = t.closest && t.closest(".paper-gallery .pg");
+      if (pgb) {
+        const artEl = pgb.querySelector(".pg-ph");
+        if (artEl) { const r = artEl.getBoundingClientRect(); heroFlip = { kind: "to", page: d.page, rect: { left: r.left, top: r.top, width: r.width, height: r.height } }; }
+      } else if (state.page !== "home" && d.page === "home") {
+        const ph = document.querySelector(".page-hero-art");
+        if (ph) { const r = ph.getBoundingClientRect(); heroFlip = { kind: "back", from: state.page, rect: { left: r.left, top: r.top, width: r.width, height: r.height } }; }
+      }
+      return switchPage(d.page);
+    }
     /* ----- collaborative mode (server) ----- */
     if (t.id === "btnCollabCreate") {
       const name = ($("collabName") && $("collabName").value.trim()) || "";
@@ -2011,6 +2605,7 @@
       copyText((p.query && (p.query.combinedQuery || p.query.ts)) || "", "合并检索式已复制。"); return;
     }
     if (t.id === "btnLoadMap") {
+      t.disabled = true; t.textContent = "加载中…";
       try {
         const res = await API.mapData();
         state.mapData = res.map;
@@ -2019,6 +2614,7 @@
       return;
     }
     if (t.id === "btnDiscover") {
+      t.disabled = true; t.textContent = "生成中…";
       try {
         const res = await API.mapDiscover({});
         state.discoveryReport = res;
@@ -2333,14 +2929,15 @@
 (function () {
   const box = document.getElementById("content"), btn = document.getElementById("btnTheme");
   if (!box || !btn) return;
-  const THEMES = [["pink", "树莓"], ["olive", "橄榄"], ["light", "邦迪蓝"]];
+  const THEMES = [["olive", "橄榄"]];
   let start = 0;
   try { start = Math.max(0, THEMES.findIndex(t => t[0] === localStorage.getItem("litmap_theme"))); } catch (e) { /* storage unavailable */ }
   window.LitFX.themeSwitch(btn, THEMES, start, i => {
     const id = THEMES[i][0], root = document.documentElement;
-    root.dataset.palette = id === "light" ? "light" : "dark";
+    root.dataset.palette = (id === "light" || id === "paper") ? "light" : "dark";
     root.dataset.skin = id;
     try { localStorage.setItem("litmap_theme", id); } catch (e) { /* ignore */ }
+    document.dispatchEvent(new CustomEvent("litmap-theme"));
   });
   const STAMP = {
     Include: ["--green", '<path d="M50 88C10 62 2 40 8 25 17 5 41 7 50 24 59 7 83 5 92 25c6 15-2 37-42 63z"/>'],

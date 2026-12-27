@@ -14,8 +14,12 @@
 
   /* 页面转场：旧页面淡出上移，新页面接上，约 0.4 秒 */
   FX.go = update => {
-    if (!reduce && document.startViewTransition) document.startViewTransition(update);
-    else { update(); const m = document.getElementById("content"); anim(m, [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 300, easing: EASE }); }
+    // 不再用 document.startViewTransition：它每次要整页截图（旧/新两个快照），
+    // 在插画+等高线+噪点的页面上会明显卡一下。改为只对 #content 做轻量过渡。
+    update();
+    if (window.scrollY > 0) window.scrollTo(0, 0);
+    const m = document.getElementById("content");
+    anim(m, [{ opacity: .3, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }], { duration: 260, easing: EASE });
   };
 
   /* 错峰入场 + 布局动画 */
@@ -36,8 +40,8 @@
     page = now;
     hidePreview();
     if (changed) {
-      $$("#content > :not(.screen-root), #content > .screen-root > *, #content .project-item").forEach((el, i) =>
-        anim(el, [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { duration: 360, delay: Math.min(i, 10) * 50, easing: EASE, fill: "backwards" }));
+      $$("#content > :not(.screen-root), #content > .screen-root > *, #content .project-item").filter(el => !el.hasAttribute("data-no-enter")).forEach((el, i) =>
+        anim(el, [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 420, delay: Math.min(i, 6) * 26, easing: EASE, fill: "backwards" }));
       return;
     }
     const seen = new Set();
@@ -184,7 +188,7 @@
   }
   /* 磁吸：只给当前页面最重要的那一个按钮 */
   function pull(e) {
-    const b = document.querySelector("#content .hero .primary") || document.querySelector("#content .project-item [data-open]");
+    const b = document.querySelector("#content .hero-progress .primary") || document.querySelector("#content .hero .primary") || document.querySelector("#content .project-item [data-open]");
     if (magnet && magnet !== b) magnet.style.translate = "";
     magnet = b;
     if (!b || reduce) return;
