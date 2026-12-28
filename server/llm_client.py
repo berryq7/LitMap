@@ -80,6 +80,13 @@ def _urllib_transport(url: str, headers: Dict[str, str], payload: Dict[str, Any]
             detail = exc.read().decode("utf-8", errors="replace")[:300]
         except Exception:  # pragma: no cover - best effort
             detail = ""
+        if exc.code == 402 or "insufficient_balance" in detail:
+            raise LlmError(
+                "insufficient_balance",
+                "LLM 服务商返回 402：账户余额不足（insufficient_balance）。"
+                "请给服务端 API Key 所在账户充值，或在部署平台换一个可用的 Key / 供应商。",
+                status=402,
+            )
         raise LlmError("http_error", f"LLM endpoint returned HTTP {exc.code}. {detail}", status=502)
     except urllib.error.URLError as exc:
         raise LlmError("network_error", f"Could not reach LLM endpoint: {exc.reason}", status=502)
