@@ -34,7 +34,7 @@ Rules for "ts" (Web of Science syntax):
 4. Keep 2 to 4 concepts. Do not add a field tag other than TS= inside the expression. Do not use bare NEAR without a number (use NEAR/5).
 5. Use only terms that come from the research question, your synonyms, or the preset vocabulary. Never invent unrelated domains. The preset vocabulary is an unverified candidate list (editorial_suggestion), not a validated controlled vocabulary.
 The JSON "synonyms" keys must be exactly the strings in "concepts".
-6. Write concepts, synonyms and the TS= query in ENGLISH (Web of Science is an English-language index). If the research question is in Chinese (or another language), translate its core concepts into English search terms; do not put Chinese characters in concepts or TS=."""
+6. Web of Science is an English-language index: concepts, synonyms and the TS= query must be English search terms. Do not put Chinese characters in concepts or TS=."""
 
 RETRY_PROMPT = (
     "Your JSON failed the deterministic verifier. Fix every issue and return ONLY the corrected JSON object "

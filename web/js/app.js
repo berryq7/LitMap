@@ -130,6 +130,15 @@
     }
     return out;
   }
+
+  /* 从已保存的 TS= 检索式里抽英文候选词（给高亮词用；不依赖 concepts 的语言） */
+  function tsTermsForHighlight(ts) {
+    const s = String(ts || "").replace(/TS\s*=/gi, " ");
+    const toks = s.split(/\(|\)|\bAND\b|\bOR\b|\bNOT\b|\bNEAR\/\d+\b|[,;]/i).map(x => x.trim())
+      .map(x => x.replace(/^"+|"+$/g, "").replace(/\*/g, "").trim())
+      .filter(x => x.length > 1 && !/[\u3400-\u9fff]/.test(x));
+    return Array.from(new Set(toks));
+  }
   const AI_PILL = '<span class="pill Include">AI 生成</span>';
   const isDemoPool = () => !!(state.project && state.project.importInfo && /^demo_wos\.txt$/i.test(state.project.importInfo.filename || ""));
   function humanSize(bytes) {
@@ -2897,13 +2906,15 @@
     if (t.id === "btnSuggestKw") {
       const q = (p.query && p.query.question) || "";
       const rawSug = cleanKwList((p.query && p.query.concepts) || C.generateTsOffline(q).concepts);
-      // 高亮词要匹配英文文献：过滤掉中文/非英文的候选词
-      const sug = rawSug.filter(x => !/[\u3400-\u9fff]/.test(x));
+      // 高亮词要匹配英文文献：过滤掉中文候选词
+      let sug = rawSug.filter(x => !/[\u3400-\u9fff]/.test(x));
+      // 旧的检索结果 concepts 可能还是中文 → 退回从 TS= 检索式里抽英文词（不调用模型、不翻译）
+      if (!sug.length) sug = cleanKwList(tsTermsForHighlight(p.query && p.query.ts));
       const cur = cleanKwList($("cKw").value.split(/[,，]/));
       $("cKw").value = Array.from(new Set(cur.concat(sug))).join(", ");
       banner(sug.length
-        ? "已从研究问题补充候选高亮词（仅英文），请人工核对。"
-        : "这条检索结果没有英文候选词；请重新生成检索式，或手动填写英文高亮词。", sug.length ? "ok" : "error");
+        ? "已从检索结果补充候选高亮词（英文），请人工核对。"
+        : "这条检索结果里没有英文候选词 —— 请点「生成 TS 检索式」重新生成，或手动填写英文高亮词。", sug.length ? "ok" : "error");
       return;
     }
     if (t.id === "btnDraftRules") {
