@@ -125,8 +125,8 @@ def build_report_docx(
 
     _heading(doc, "4. 排除研究表")
     if excluded:
-        _table(doc, ["年份", "ID", "标题", "排除理由"],
-               [[r.get("year") or "", r.get("rec_id") or "", r.get("title") or "", r.get("reason") or "未填写理由"] for r in excluded])
+        _table(doc, ["年份", "ID", "标题", "DOI", "排除理由"],
+               [[r.get("year") or "", r.get("rec_id") or "", r.get("title") or "", r.get("doi") or "", r.get("reason") or "未填写理由"] for r in excluded])
     else:
         doc.add_paragraph("暂无排除记录。")
 

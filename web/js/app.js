@@ -1069,7 +1069,7 @@
       (info && !state.importError ? '<div style="margin-top:12px"><button class="primary" data-page="criteria">下一步 → 配置筛选规则</button></div>' : "") +
       '</div>' +
       (p.records.length ? '<div class="card"><h2>文献池预览（前 5 条）</h2><table><tr><th>ID</th><th>标题</th><th>年份</th><th>DOI</th></tr>' +
-        p.records.slice(0, 5).map(r => '<tr><td>' + esc(r.rec_id) + '</td><td>' + esc(r.title) + '</td><td>' + esc(r.year || "") + '</td><td>' + esc(r.doi || "") + '</td></tr>').join("") +
+        p.records.slice(0, 5).map(r => '<tr><td>' + esc(r.rec_id) + '</td><td>' + esc(r.title) + '</td><td>' + esc(r.year || "") + '</td><td>' + (r.doi ? '<a href="https://doi.org/' + encodeURIComponent(r.doi) + '" target="_blank" rel="noopener noreferrer">' + esc(r.doi) + '</a>' : "—") + '</td></tr>').join("") +
         '</table></div>' : "");
   }
 
@@ -1529,8 +1529,8 @@
       '<p class="muted">在标题/摘要筛选阶段排除的记录及理由。</p>' + chips +
       (exc.length
         ? (cur ? '<div class="muted" style="margin-bottom:6px">只看：' + esc(cur) + '（' + shown.length + ' / ' + exc.length + '）</div>' : '') +
-          '<div class="table-scroll"><table class="report-table"><tr><th>年份</th><th>ID</th><th>标题</th><th>排除理由</th></tr>' +
-          shown.map(r => '<tr><td>' + esc(r.year || "") + '</td><td>' + esc(r.rec_id) + '</td><td>' + esc(r.title) + '</td><td>' + esc(reasonOf(r) || "未填写理由") + '</td></tr>').join("") +
+          '<div class="table-scroll"><table class="report-table"><tr><th>年份</th><th>ID</th><th>标题</th><th>DOI</th><th>排除理由</th></tr>' +
+          shown.map(r => '<tr><td>' + esc(r.year || "") + '</td><td>' + esc(r.rec_id) + '</td><td>' + esc(r.title) + '</td><td>' + doiLink(r) + '</td><td>' + esc(reasonOf(r) || "未填写理由") + '</td></tr>').join("") +
           '</table></div>'
         : '<div class="empty">暂无排除记录。</div>') + '</div>';
   }
@@ -1685,7 +1685,7 @@
       '<tr>' + head.map(th).join("") + '</tr>' + rows.map(r => '<tr>' + r.map(td).join("") + '</tr>').join("") + '</table>';
     const h2 = s => '<h2 style="font-size:14pt;color:#333;margin:16px 0 6px;border-bottom:1px solid #ccc;padding-bottom:4px">' + esc(s) + '</h2>';
     const incRows = d.inc.map(r => [esc(String(r.year || "")), esc(r.rec_id), esc(r.title), esc(r.journal || ""), esc(r.doi || ""), esc(r.author_keywords || "")]);
-    const excRows = d.exc.map(r => [esc(String(r.year || "")), esc(r.rec_id), esc(r.title), esc(exclusionReason(p, r) || "未填写理由")]);
+    const excRows = d.exc.map(r => [esc(String(r.year || "")), esc(r.rec_id), esc(r.title), esc(r.doi || ""), esc(exclusionReason(p, r) || "未填写理由")]);
     const sumRows = [["数据库检索", String(raw)], ["去重后（重复 " + dup + "）", String(n)], ["初筛排除", String(d.exc.length)], ["全文评估", String(Math.max(0, n - d.exc.length))], ["最终纳入", String(d.inc.length)], ["存疑", String(d.uncl.length)]];
     const figNames = [["year", "年份分布"], ["journal", "期刊分布"], ["keyword", "作者关键词"], ["decision", "判定分布"]];
     const figImgs = (figs ? figNames.map(f => figs[f[0]] ? '<p style="margin:6px 0"><b>' + f[1] + '</b><br><img src="' + figs[f[0]] + '" style="max-width:100%"></p>' : '').join("") : "");
@@ -1705,7 +1705,7 @@
       ]) +
       h2("2. 筛选结果总览") + table(["指标", "数值"], sumRows) +
       h2("3. 纳入研究特征表") + (d.inc.length ? table(["年份", "ID", "标题", "期刊", "DOI", "关键词"], incRows) : '<p>暂无纳入研究。</p>') +
-      h2("4. 排除研究表") + (d.exc.length ? table(["年份", "ID", "标题", "排除理由"], excRows) : '<p>暂无排除记录。</p>') +
+      h2("4. 排除研究表") + (d.exc.length ? table(["年份", "ID", "标题", "DOI", "排除理由"], excRows) : '<p>暂无排除记录。</p>') +
       (figImgs ? h2("5. 图表") + figImgs : '') +
       h2("6. 图表复现") + '<p>图表可用随附的 <code>litmap_pool.csv</code> 配合 <code>litmap_figures.py</code>（Python）或 <code>litmap_figures.R</code>（R）复现。</p>' +
       '</body></html>';
