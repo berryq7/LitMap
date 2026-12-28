@@ -107,6 +107,19 @@ def test_verify_rejects_missing_structure():
     assert v["structure"]["issues"]
 
 
+def test_verify_rejects_chinese_search_terms():
+    q = "城市绿地连通性如何影响鸟类多样性？"
+    obj = {
+        "concepts": ["城市绿地", "鸟类多样性"],
+        "synonyms": {"城市绿地": ["城市绿地"], "鸟类多样性": ["鸟类"]},
+        "ts": 'TS=(("城市绿地") AND ("鸟类"))',
+        "note": "",
+    }
+    v = strategy_agent.verify_strategy(obj, q, False)
+    assert v["ok"] is False
+    assert any("English" in i for i in v["grounding"]["issues"])
+
+
 def test_verify_rejects_concept_missing_from_ts():
     obj = dict(GOOD, concepts=GOOD["concepts"] + ["riparian forest"], synonyms=dict(GOOD["synonyms"], **{"riparian forest": ["riparian"]}))
     v = strategy_agent.verify_strategy(obj, QUESTION, False)

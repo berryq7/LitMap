@@ -6295,9 +6295,10 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
         if (!qText) return banner("请先填写研究问题。", "error");
         const ecoNow = !!($("qEco") && $("qEco").checked);
         const wcNow = ecoNow && !!(($("qEcoWC") || {}).checked);
-        // 已有结果且问题、预设开关、WC 开关都没变：直接查看保存结果，不重新调用模型
+        const oldCjk = ((p.query && p.query.concepts) || []).some(x => /[\u3400-\u9fff]/.test(String(x)));
+        // 已有结果且问题、预设开关、WC 开关都没变（且旧结果不是中文概念）：直接查看保存结果，不重新调用模型
         if (t.id === "btnGen" && p.query && p.query.ts && p.query.question === qText
-            && (p.query.preset === "ecology") === ecoNow && !!p.query.wcEnabled === wcNow) {
+            && (p.query.preset === "ecology") === ecoNow && !!p.query.wcEnabled === wcNow && !oldCjk) {
           toast("已显示保存的检索式结果，无需重新生成"); return;
         }
         const eco = ecoNow;
@@ -6460,10 +6461,15 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
     }
     if (t.id === "btnSuggestKw") {
       const q = (p.query && p.query.question) || "";
-      const sug = cleanKwList((p.query && p.query.concepts) || C.generateTsOffline(q).concepts);
+      const rawSug = cleanKwList((p.query && p.query.concepts) || C.generateTsOffline(q).concepts);
+      // 高亮词要匹配英文文献：过滤掉中文/非英文的候选词
+      const sug = rawSug.filter(x => !/[\u3400-\u9fff]/.test(x));
       const cur = cleanKwList($("cKw").value.split(/[,，]/));
       $("cKw").value = Array.from(new Set(cur.concat(sug))).join(", ");
-      banner("已从研究问题补充候选高亮词，请人工核对。", "ok"); return;
+      banner(sug.length
+        ? "已从研究问题补充候选高亮词（仅英文），请人工核对。"
+        : "这条检索结果没有英文候选词；请重新生成检索式，或手动填写英文高亮词。", sug.length ? "ok" : "error");
+      return;
     }
     if (t.id === "btnDraftRules") {
       const q = (p.query && p.query.question) || "";

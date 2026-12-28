@@ -33,7 +33,8 @@ Rules for "ts" (Web of Science syntax):
 3. Use double quotes for multi-word phrases and * for truncation (e.g. "bird*", "urban green space*").
 4. Keep 2 to 4 concepts. Do not add a field tag other than TS= inside the expression. Do not use bare NEAR without a number (use NEAR/5).
 5. Use only terms that come from the research question, your synonyms, or the preset vocabulary. Never invent unrelated domains. The preset vocabulary is an unverified candidate list (editorial_suggestion), not a validated controlled vocabulary.
-The JSON "synonyms" keys must be exactly the strings in "concepts"."""
+The JSON "synonyms" keys must be exactly the strings in "concepts".
+6. Write concepts, synonyms and the TS= query in ENGLISH (Web of Science is an English-language index). If the research question is in Chinese (or another language), translate its core concepts into English search terms; do not put Chinese characters in concepts or TS=."""
 
 RETRY_PROMPT = (
     "Your JSON failed the deterministic verifier. Fix every issue and return ONLY the corrected JSON object "
@@ -241,6 +242,14 @@ def verify_strategy(obj: Dict[str, Any], question: str, preset_enabled: bool) ->
         )
     if not concepts:
         grounding_issues.append("No concepts to ground the query against.")
+
+    # WoS is an English-language index: Chinese terms are useless as highlight words/query terms.
+    syn_terms = [x for vs in syn_map.values() for x in vs]
+    cjk = [x for x in (concepts + syn_terms + _terms_in_ts(ts)) if re.search(r"[\u3400-\u9fff]", str(x))]
+    if cjk:
+        grounding_issues.append(
+            "Search terms must be English (found CJK terms: " + ", ".join(cjk[:6]) + "). Translate the question's core concepts into English search terms."
+        )
 
     all_issues = structure_issues + syntax["issues"] + grounding_issues
     return {
