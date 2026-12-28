@@ -3580,7 +3580,7 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
     { id: "export", title: "结果导出" },
     { id: "map", title: "文献地图" }
   ];
-  const state = { page: "home", project: null, coder: "A", screenFilter: "all", screenIdx: 0, banner: null, undo: [], ecoOn: false, strategyStatus: null, ecoPreset: null, mapData: null, discoveryReport: null, reviewHints: null, importError: null, screenPin: true };
+  const state = { page: "home", project: null, coder: "A", screenFilter: "all", screenIdx: 0, banner: null, undo: [], ecoOn: false, ecoWC: false, strategyStatus: null, ecoPreset: null, mapData: null, discoveryReport: null, reviewHints: null, importError: null, screenPin: true };
   try { state.screenPin = localStorage.getItem("litmap_screen_pin") !== "0"; } catch (e) { /* storage unavailable */ }
   /* Collaborative backend mode (Phase 2A). Empty/inactive when opened from file://. */
   const collab = { active: false, role: null, revealed: false, revealedAt: null, progress: null, room: null, timer: null, solo: false };
@@ -4471,8 +4471,10 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
       '<div class="muted" style="margin-top:8px">示例问题（点击填入）：</div>' +
       '<div class="chips">' + samples.map((t, i) => '<button type="button" class="chip" data-sample="' + i + '">' + esc(t) + '</button>').join("") + '</div>' +
       '<label style="display:flex;align-items:center;gap:8px;margin-top:12px;font-weight:600"><input type="checkbox" id="qEco"' + (eco ? " checked" : "") + ' style="width:auto"> 启用生态学预设包（可选，默认关闭）</label>' +
-      '<div class="hint">开启后附加生态学受控词表、WoS <code>WC=</code> 学科限定、“物种 × 生境 × 尺度 × 方法”检索式模板和鸟类连通性示例问题；仅建议生态学项目开启。</div>' +
-      (eco && preset ? '<div class="hint">学科限定：<code>' + esc(preset.wc_limit || "") + '</code></div>' : "") +
+      '<div class="hint">开启后附加生态学<b>检索草稿</b>：候选词表（物种 / 生境 / 连通性 / 尺度 / 方法 / 结局-暴露）、TS= 模板和鸟类连通性示例问题。词条均为 <b>editorial_suggestion</b> 候选词，<b>不是经系统化词表验证的受控词表</b>；请用已知文献与 WoS 命中数人工复核。仅建议生态学项目开启。</div>' +
+      (eco && preset ? '<label style="display:flex;align-items:center;gap:8px;margin-top:8px;font-weight:600"><input type="checkbox" id="qEcoWC"' + (state.ecoWC ? " checked" : "") + ' style="width:auto"> 同时加入 WoS 学科范围限制 <code>WC=</code>（可选，默认关闭）</label>' +
+        '<div class="hint">WC= 是 Clarivate 的学科分类字段，属于<b>范围限制</b>（不是主题词）；默认不加入。可用同一问题的「宽泛 TS=」与「TS= AND WC=」对比 WoS 命中数。拟用：<code>' + esc(preset.wc_limit || "") + '</code></div>' +
+        '<div class="hint">预设版本 ' + esc(preset.version || "") + ' · 最后复核 ' + esc(preset.last_reviewed || "") + ' · ' + esc(String((preset.terms || []).length)) + ' 个候选词（editorial_suggestion）</div>' : "") +
       '<div class="row tight" style="margin-top:12px"><button class="primary" id="btnGen">' + (ts ? "查看已保存结果" : "生成 TS 检索式") + '</button>' +
       '<button id="btnGenOffline">用离线模板生成</button>' + statusPill + '</div>' +
       (st.enabled ? '<div class="hint">今日团队额度：已用 ' + esc(String(st.calls_today)) + ' / ' + esc(String(st.daily_call_cap)) + ' 次，剩余 $' + esc(Number(st.spend_remaining_usd || 0).toFixed(4)) + '。Key 仅保存在服务器，页面与导出文件均不包含 Key。</div>' : "") +
@@ -4483,11 +4485,22 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
           return '<div><code>' + esc(c) + '</code>' + (syn.length > 1 ? ' <span class="muted">（' + esc(syn.join(", ")) + '）</span>' : '') + '</div>';
         }).join("") + '</p>' +
         '<h3>可直接复制的 WoS TS 检索式</h3><pre id="tsOut">' + esc(ts) + '</pre>' +
-        (q.wcLimit ? '<h3>WoS 学科限定（WC=）</h3><pre id="wcOut">' + esc(q.wcLimit) + '</pre><h3>合并检索式（TS + WC）</h3><pre id="combinedOut">' + esc(q.combinedQuery || ts) + '</pre>' : '') +
+        (q.wcLimit ? '<h3>WoS 学科范围限制（WC=，可选）</h3><pre id="wcOut">' + esc(q.wcLimit) + '</pre>' +
+          '<div class="hint">WC= 是学科分类字段，属于<b>范围限制</b>，不是主题词。</div>' +
+          '<h3>限制版检索式（TS= AND WC=）</h3><pre id="combinedOut">' + esc(q.combinedQuery || ts) + '</pre>' +
+          '<div class="hint">对照上面的宽泛版（只用 TS=）与限制版，比较 WoS 命中数。</div>'
+          : (q.preset === "ecology" ? '<div class="hint">当前是<b>宽泛检索式</b>（只用 TS=，未加 WC= 范围限制）。</div>' : '')) +
         '<div class="row tight"><button id="btnCopyTs">复制检索式</button>' +
         (q.wcLimit ? '<button id="btnCopyCombined">复制合并检索式</button>' : '') +
         (check ? '<span class="pill ' + (check.ok ? "Include" : "Exclude") + '">' + (check.ok ? "语法检查通过" : "语法提示") + '</span>' : "") + '</div>' +
         (check && check.issues.length ? '<ul class="muted">' + check.issues.map(i => '<li>' + esc(i) + '</li>').join("") + '</ul>' : "") +
+        (q.query_metadata ? '<details class="adv"><summary>检索元数据 · 来源 · 局限</summary><ul class="muted">' +
+          '<li>database：' + esc(q.query_metadata.database || "") + ' · collection：' + esc(q.query_metadata.collection || "") + '</li>' +
+          '<li>preset_version：' + esc(String(q.query_metadata.preset_version || "—")) + ' · generated_at：' + esc(q.query_metadata.generated_at || "") + '</li>' +
+          '<li>wc_limit：' + esc(q.query_metadata.wc_limit || "（未启用）") + ' · wc_enabled：' + (q.query_metadata.wc_enabled ? "是" : "否") + '</li>' +
+          ((q.query_metadata.sources || []).length ? '<li>来源：' + q.query_metadata.sources.map(x => '<a href="' + esc(x.url) + '" target="_blank" rel="noopener noreferrer">' + esc(x.title) + '</a>').join(' · ') + '</li>' : '') +
+          ((q.query_metadata.limitations || []).length ? '<li>' + q.query_metadata.limitations.map(x => esc(x)).join('</li><li>') + '</li>' : '') +
+          '</ul></details>' : '') +
         '<h3>校验指标</h3>' +
         '<div class="hint">结构 ' + ((ver.structure && ver.structure.ok) ? "通过" : "未通过") +
         ' · 语法 ' + ((ver.syntax && ver.syntax.ok) ? "通过" : "提示") +
@@ -4505,7 +4518,7 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
         (q.fallbackReason ? '<div class="banner error" style="margin:10px 0 0">' + esc(q.fallbackReason) + '，已回退到离线模板。</div>' : "") +
         '<div class="hint"><b>3 步到 WoS 检索：</b><ol style="margin:6px 0 0 18px;padding:0">' +
         '<li>打开 WoS 高级检索（按钮会新开标签页），并通过校园网或机构 VPN 登录。</li>' +
-        '<li>复制上方 TS 检索式（开启生态学预设时连同 WC 限定或合并检索式），粘贴到支持字段标签的查询框（Query Builder 或查询预览），勿填入逐行 Fielded Search 字段行。WoS 不支持通过链接自动预填检索式。</li>' +
+        '<li>复制上方 TS 检索式（若已勾选 WC= 范围限制，则使用限制版检索式），粘贴到支持字段标签的查询框（Query Builder 或查询预览），勿填入逐行 Fielded Search 字段行。WoS 不支持通过链接自动预填检索式。</li>' +
         '<li>点击 Search，核对命中数并抽查前 20 条标题；确认后导出「纯文本 / 全记录」(.txt)，回到第 3 步导入文献池。</li>' +
         '</ol></div>' +
         '<div class="hint">' + esc(q.note || "") + '</div>' +
@@ -6280,14 +6293,19 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
       if (state.backend && API.auth() && t.id !== "btnTestLLM") {
         const qText = ($("qQuestion") && $("qQuestion").value.trim()) || "";
         if (!qText) return banner("请先填写研究问题。", "error");
-        // 已有结果且问题未变：直接查看保存结果，不重新调用模型
-        if (t.id === "btnGen" && p.query && p.query.ts && p.query.question === qText) {
+        const ecoNow = !!($("qEco") && $("qEco").checked);
+        const wcNow = ecoNow && !!(($("qEcoWC") || {}).checked);
+        // 已有结果且问题、预设开关、WC 开关都没变：直接查看保存结果，不重新调用模型
+        if (t.id === "btnGen" && p.query && p.query.ts && p.query.question === qText
+            && (p.query.preset === "ecology") === ecoNow && !!p.query.wcEnabled === wcNow) {
           toast("已显示保存的检索式结果，无需重新生成"); return;
         }
-        const eco = !!($("qEco") && $("qEco").checked);
+        const eco = ecoNow;
         state.ecoOn = eco;
         try {
-          const res = await API.strategyGenerate({ question: qText, preset: eco ? "ecology" : null, offline: t.id === "btnGenOffline" });
+          const wcOn = wcNow;
+          state.ecoWC = wcOn;
+          const res = await API.strategyGenerate({ question: qText, preset: eco ? "ecology" : null, offline: t.id === "btnGenOffline", wc_limit: wcOn });
           p.query = res;
           try { state.strategyStatus = await API.strategyStatus(); } catch (e) { /* status refresh is optional */ }
           try { await API.saveArtifact("strategy", res); } catch (e) { /* non-fatal */ }
@@ -6603,6 +6621,10 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
     const t = e.target, p = state.project;
     if (t.id === "qEco") {
       state.ecoOn = !!t.checked;
+      return;
+    }
+    if (t.id === "qEcoWC") {
+      state.ecoWC = !!t.checked;
       return;
     }
     if (t.id === "qPreset") {

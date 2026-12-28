@@ -32,7 +32,7 @@ Rules for "ts" (Web of Science syntax):
 2. Put synonyms of ONE concept inside one parenthesized group joined by OR; join DIFFERENT concepts with AND. Standard form: TS=((A OR B) AND (C OR D)).
 3. Use double quotes for multi-word phrases and * for truncation (e.g. "bird*", "urban green space*").
 4. Keep 2 to 4 concepts. Do not add a field tag other than TS= inside the expression. Do not use bare NEAR without a number (use NEAR/5).
-5. Use only terms that come from the research question, your synonyms, or the preset vocabulary. Never invent unrelated domains.
+5. Use only terms that come from the research question, your synonyms, or the preset vocabulary. Never invent unrelated domains. The preset vocabulary is an unverified candidate list (editorial_suggestion), not a validated controlled vocabulary.
 The JSON "synonyms" keys must be exactly the strings in "concepts"."""
 
 RETRY_PROMPT = (
@@ -289,11 +289,12 @@ def quality_report(ts: str) -> Dict[str, Any]:
 # --------------------------------------------------------------------------- #
 
 
-def _offline_result(question: str, preset: Optional[str], reason: str, trace: List[Dict[str, Any]], limited: str = "") -> Dict[str, Any]:
+def _offline_result(question: str, preset: Optional[str], reason: str, trace: List[Dict[str, Any]], limited: str = "", wc_enabled: bool = False) -> Dict[str, Any]:
     base = ts_syntax.generate_ts_offline(question)
     concepts = [clean_concept(c) for c in base["concepts"]]
     eco = ecology_preset.is_enabled(preset)
-    wc = ecology_preset.wc_limit() if eco else ""
+    wc_on = bool(eco and wc_enabled)
+    wc = ecology_preset.wc_limit() if wc_on else ""
     return {
         "question": question,
         "preset": preset if eco else None,
@@ -305,7 +306,11 @@ def _offline_result(question: str, preset: Optional[str], reason: str, trace: Li
         "synonymMap": {c: [c] for c in concepts},
         "ts": base["ts"],
         "wcLimit": wc,
-        "combinedQuery": ecology_preset.combined_query(base["ts"], eco) if eco else base["ts"],
+        "wcEnabled": wc_on,
+        "broadQuery": base["ts"],
+        "limitedQuery": ecology_preset.combined_query(base["ts"], True) if wc_on else "",
+        "combinedQuery": ecology_preset.combined_query(base["ts"], wc_on),
+        "query_metadata": ecology_preset.query_metadata(base["ts"], eco, wc_on),
         "tsCheck": ts_syntax.check_ts_syntax(base["ts"]),
         "note": base["note"],
         "quality": quality_report(base["ts"]),
@@ -327,10 +332,16 @@ def _preset_block(preset: Optional[str]) -> Optional[Dict[str, Any]]:
     info = ecology_preset.public_info()
     return {
         "id": info["id"],
+        "version": info["version"],
         "vocabulary": info["vocabulary"],
+        "vocabulary_modules": info["vocabulary_modules"],
         "wc_limit": info["wc_limit"],
         "templates": [t["ts"] for t in info["templates"]],
-        "hint": "You may use these ecology terms as synonyms where relevant to the research question.",
+        "hint": (
+            "The preset vocabulary is an unverified candidate list (editorial_suggestion), not a validated "
+            "controlled vocabulary. Use it only as synonym suggestions where relevant to the research question. "
+            "WC= is an optional subject-area scope limit, NOT a topic term: do not put WC= inside the TS= query."
+        ),
     }
 
 
@@ -340,16 +351,22 @@ def run_strategy_agent(
     preset: Optional[str] = None,
     actor: str = "anon",
     force_offline: bool = False,
+    wc_limit: bool = False,
 ) -> Dict[str, Any]:
-    """Question (+ optional preset) -> verified TS query with an iteration trace."""
+    """Question (+ optional preset) -> verified TS query with an iteration trace.
+
+    wc_limit=True appends the optional WoS subject-area scope limit (WC=) to
+    the copy-paste query.  It is OFF by default; TS= remains the topic query.
+    """
     q = str(question or "").strip()[:MAX_QUESTION_LEN]
     eco = ecology_preset.is_enabled(preset)
+    wc_on = bool(eco and wc_limit)
     trace: List[Dict[str, Any]] = []
 
     if force_offline:
-        return _offline_result(q, preset, "Offline template requested.", trace)
+        return _offline_result(q, preset, "Offline template requested.", trace, wc_enabled=wc_on)
     if not client.settings.enabled:
-        return _offline_result(q, preset, "Backend-hosted model is not configured; using the offline template.", trace)
+        return _offline_result(q, preset, "Backend-hosted model is not configured; using the offline template.", trace, wc_enabled=wc_on)
 
     preset_block = _preset_block(preset)
     user_payload: Dict[str, Any] = {"research_question": q}
@@ -369,14 +386,14 @@ def run_strategy_agent(
             resp = client.chat(messages, actor=actor, kind="strategy", temperature=0.2, max_tokens=1200)
         except LlmBudgetError as exc:
             trace.append({"iteration": attempt, "stage": "call", "accepted": False, "issues": [exc.message], "limited": exc.code})
-            return _offline_result(q, preset, exc.message, trace, limited=exc.code)
+            return _offline_result(q, preset, exc.message, trace, limited=exc.code, wc_enabled=wc_on)
         except LlmUnavailable as exc:
-            return _offline_result(q, preset, exc.message, trace)
+            return _offline_result(q, preset, exc.message, trace, wc_enabled=wc_on)
         except LlmError as exc:
             trace.append({"iteration": attempt, "stage": "call", "accepted": False, "issues": [exc.message], "error": exc.code})
             last_issues = [exc.message]
             if attempt == 2:
-                return _offline_result(q, preset, "LLM call failed: " + exc.message, trace)
+                return _offline_result(q, preset, "LLM call failed: " + exc.message, trace, wc_enabled=wc_on)
             continue
 
         content = resp.get("content", "")
@@ -399,7 +416,7 @@ def run_strategy_agent(
             concepts = [clean_concept(c) for c in raw_concepts]
             synonym_map = {clean_concept(c): clean_concepts(syn_map.get(c, [])) for c in raw_concepts}
             ts = obj["ts"].strip()
-            wc = ecology_preset.wc_limit() if eco else ""
+            wc = ecology_preset.wc_limit() if wc_on else ""
             trace.append(
                 {
                     "iteration": attempt,
@@ -420,7 +437,11 @@ def run_strategy_agent(
                 "synonymMap": synonym_map,
                 "ts": ts,
                 "wcLimit": wc,
-                "combinedQuery": ecology_preset.combined_query(ts, eco) if eco else ts,
+                "wcEnabled": wc_on,
+                "broadQuery": ts,
+                "limitedQuery": ecology_preset.combined_query(ts, True) if wc_on else "",
+                "combinedQuery": ecology_preset.combined_query(ts, wc_on),
+                "query_metadata": ecology_preset.query_metadata(ts, eco, wc_on),
                 "tsCheck": ts_syntax.check_ts_syntax(ts),
                 "note": obj.get("note", "") if isinstance(obj.get("note"), str) else "",
                 "quality": quality_report(ts),
@@ -454,4 +475,4 @@ def run_strategy_agent(
             ]
 
     reason = "Verifier rejected the model output after one self-correction retry: " + "; ".join(last_issues[:3])
-    return _offline_result(q, preset, reason, trace)
+    return _offline_result(q, preset, reason, trace, wc_enabled=wc_on)

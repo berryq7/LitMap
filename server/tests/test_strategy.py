@@ -214,13 +214,25 @@ def test_agent_preset_terms_sent_only_when_enabled(db_path):
     assert payload["preset"]["id"] == "ecology"
     assert "vocabulary" in payload["preset"] and payload["preset"]["wc_limit"].startswith("WC=")
     assert res["preset"] == "ecology"
-    assert res["wcLimit"].startswith("WC=(")
-    assert " AND WC=(" in res["combinedQuery"]
+    # WC= is opt-in: by default the copy-paste query stays TS= only
+    assert res["wcLimit"] == "" and res["wcEnabled"] is False
+    assert res["combinedQuery"] == res["ts"] == res["broadQuery"]
+    assert res["limitedQuery"] == ""
+    assert res["query_metadata"]["wc_limit"] == ""
 
     client2, transport2 = _client(db_path, [json.dumps(GOOD)])
     res2 = strategy_agent.run_strategy_agent(client2, QUESTION, actor="m1")
     assert "preset" not in json.loads(transport2.calls[0]["payload"]["messages"][1]["content"])
     assert res2["preset"] is None and res2["wcLimit"] == "" and res2["combinedQuery"] == res2["ts"]
+
+    client3, _t3 = _client(db_path, [json.dumps(GOOD)])
+    res3 = strategy_agent.run_strategy_agent(client3, QUESTION, preset="ecology", actor="m1", wc_limit=True)
+    assert res3["wcLimit"].startswith("WC=(")
+    assert res3["combinedQuery"] == res3["ts"] + " AND " + res3["wcLimit"]
+    assert res3["limitedQuery"] == res3["combinedQuery"]
+    assert res3["broadQuery"] == res3["ts"]
+    assert res3["query_metadata"]["wc_enabled"] is True
+    assert res3["query_metadata"]["wc_limit"] == res3["wcLimit"]
 
 
 # --- ecology preset pack ----------------------------------------------------
@@ -235,6 +247,56 @@ def test_ecology_preset_is_off_by_default():
     assert set(info["vocabulary"].keys()) >= {"species", "habitat", "connectivity", "scale", "method"}
     assert "bird" in info["sample_question"].lower()
     assert info["sample_question"] == ecology_preset.SAMPLE_QUESTION
+
+
+def test_ecology_preset_metadata_and_term_status():
+    info = ecology_preset.public_info()
+    assert info["version"] == ecology_preset.PRESET_VERSION
+    assert info["last_reviewed"] == ecology_preset.LAST_REVIEWED
+    assert info["sources"] and all(s.get("url") and s.get("kind") for s in info["sources"])
+    mods = [m["id"] for m in info["vocabulary_modules"]]
+    assert mods == ["species", "habitat", "connectivity", "scale", "method", "outcome_exposure"]
+    assert set(info["vocabulary"].keys()) == set(mods)
+    assert set(info["term_status_legend"]) >= {
+        "official_syntax", "authoritative_vocabulary", "editorial_suggestion"}
+    # honest labelling: none of the candidate terms is claimed to be verified
+    assert info["terms"] and all(t["status"] == "editorial_suggestion" for t in info["terms"])
+    assert all(t["confidence"] == "low" for t in info["terms"])
+    assert info["wc_default"] is False
+    assert info["limitations"]
+    # WC= is a scope limit, not part of the default query
+    assert ecology_preset.combined_query("TS=(x)", False) == "TS=(x)"
+
+
+def test_ecology_query_metadata_defaults_have_no_wc():
+    md = ecology_preset.query_metadata("TS=(x)", True, False)
+    for key in ("database", "collection", "query", "wc_limit", "preset_version",
+                "sources", "generated_at", "limitations"):
+        assert key in md
+    assert md["wc_limit"] == "" and md["wc_enabled"] is False
+    assert md["query"] == "TS=(x)" and md["broad_query"] == "TS=(x)"
+    assert md["limited_query"] == ""
+    md2 = ecology_preset.query_metadata("TS=(x)", True, True)
+    assert md2["wc_limit"].startswith("WC=(") and md2["wc_enabled"] is True
+    assert md2["limited_query"] == "TS=(x) AND " + md2["wc_limit"]
+
+
+def test_ecology_wc_clause_and_combined_query_are_validated():
+    ts = 'TS=((bird*) AND ("connectivity"))'
+    wc = ecology_preset.wc_limit()
+    assert ecology_preset.wc_syntax_check(wc)["ok"] is True
+    assert ecology_preset.wc_syntax_check("")["ok"] is False
+    assert ecology_preset.wc_syntax_check('WC=(Ecology')["ok"] is False
+    assert ecology_preset.wc_syntax_check('WC=("Environmental Sciences" OR Ecology)')["ok"] is True
+    comb = ecology_preset.combined_query(ts, True)
+    res = ecology_preset.check_combined_query(comb)
+    assert res["ok"] is True and res["has_wc"] is True
+    assert ecology_preset.check_combined_query(ts)["ok"] is True and res["has_wc"] is True
+    assert ecology_preset.check_combined_query(ts + " AND WC=(Ecology")["ok"] is False
+    # the TS= checker keeps its own (topic-field) contract
+    from server import ts_syntax
+    assert ts_syntax.check_ts_syntax(ts)["ok"] is True
+    assert any(r["status"] == "official_syntax" for r in ecology_preset.public_info()["syntax_rules"])
 
 
 def test_ecology_templates_are_valid_ts_queries():
@@ -280,7 +342,7 @@ def test_generate_endpoint_returns_verified_strategy(db_path):
     with TestClient(app) as c:
         token = c.post("/api/projects", json={"name": "P"}).json()["token"]
         headers = {"Authorization": "Bearer " + token}
-        resp = c.post("/api/strategy/generate", json={"question": QUESTION, "preset": "ecology"}, headers=headers)
+        resp = c.post("/api/strategy/generate", json={"question": QUESTION, "preset": "ecology", "wc_limit": True}, headers=headers)
         assert resp.status_code == 200
         body = resp.json()
         assert body["source"] == "llm"

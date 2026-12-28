@@ -25,6 +25,9 @@ class GenerateBody(BaseModel):
     question: str = ""
     preset: Optional[str] = None
     offline: bool = False
+    # Optional WoS subject-area (WC=) scope limit. OFF by default; only honoured
+    # when the ecology preset is enabled. It is a scope limit, not a topic term.
+    wc_limit: bool = False
 
 
 @router.get("/strategy/status")
@@ -51,4 +54,5 @@ def strategy_generate(body: GenerateBody, request: Request, member: dict = Depen
         preset=body.preset,
         actor=actor,
         force_offline=bool(body.offline),
+        wc_limit=bool(body.wc_limit),
     )
