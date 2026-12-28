@@ -2513,3 +2513,15 @@ body[data-view=screen] #content::before, body[data-view=validate] #content::befo
 :root[data-palette][data-skin=olive] .grid-4 .stat:last-child :is(.num,.lbl){color:var(--ink)}
 :root[data-palette][data-skin=olive] .grid-4 .stat.stat-hi{background:var(--accent);box-shadow:none}
 :root[data-palette][data-skin=olive] .grid-4 .stat.stat-hi :is(.num,.lbl){color:var(--on-accent)}
+
+/* ===== map v2: overview hero + chart expand pages ===== */
+.ov-hero{display:flex;align-items:flex-end;gap:30px;flex-wrap:wrap;margin:14px 0 6px}
+.ov-num b{display:block;font-family:LitSerif,Georgia,serif;font-size:42px;line-height:1;font-weight:700;color:var(--ink)}
+.ov-num b i{font-style:normal;font-size:16px;font-weight:400;color:var(--ink-soft)}
+.ov-num span{display:block;margin-top:6px;font-size:12px;color:var(--ink-soft);letter-spacing:.08em}
+.ov-sub{font-size:12.5px;color:var(--ink-soft);margin:0 0 12px}
+.ov-h{font-family:LitText,Georgia,serif;font-weight:400;font-size:14px;letter-spacing:.1em;color:var(--ink-soft);margin:18px 0 8px}
+.chips .chip.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.fig-page .fig-pick-list{margin:8px 0 0;padding-left:18px}
+.fig-page .fig-pick-list li{margin:6px 0;line-height:1.6}
+.figure-box>h3 .btn-sm{margin-left:8px;font-weight:400}

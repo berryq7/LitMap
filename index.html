@@ -2523,6 +2523,18 @@ body[data-view=screen] #content::before, body[data-view=validate] #content::befo
 :root[data-palette][data-skin=olive] .grid-4 .stat:last-child :is(.num,.lbl){color:var(--ink)}
 :root[data-palette][data-skin=olive] .grid-4 .stat.stat-hi{background:var(--accent);box-shadow:none}
 :root[data-palette][data-skin=olive] .grid-4 .stat.stat-hi :is(.num,.lbl){color:var(--on-accent)}
+
+/* ===== map v2: overview hero + chart expand pages ===== */
+.ov-hero{display:flex;align-items:flex-end;gap:30px;flex-wrap:wrap;margin:14px 0 6px}
+.ov-num b{display:block;font-family:LitSerif,Georgia,serif;font-size:42px;line-height:1;font-weight:700;color:var(--ink)}
+.ov-num b i{font-style:normal;font-size:16px;font-weight:400;color:var(--ink-soft)}
+.ov-num span{display:block;margin-top:6px;font-size:12px;color:var(--ink-soft);letter-spacing:.08em}
+.ov-sub{font-size:12.5px;color:var(--ink-soft);margin:0 0 12px}
+.ov-h{font-family:LitText,Georgia,serif;font-weight:400;font-size:14px;letter-spacing:.1em;color:var(--ink-soft);margin:18px 0 8px}
+.chips .chip.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.fig-page .fig-pick-list{margin:8px 0 0;padding-left:18px}
+.fig-page .fig-pick-list li{margin:6px 0;line-height:1.6}
+.figure-box>h3 .btn-sm{margin-left:8px;font-weight:400}
 </style>
 </head>
 <body>
@@ -3639,6 +3651,7 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
   }
   function switchPage(id) {
     if (!state.project && id !== "home") { banner("请先新建或打开一个项目。", "error"); return; }
+    if (id !== "map") { state.figPage = null; state.figPick = null; }
     window.LitFX.go(() => { state.page = id; state.screenIdx = 0; saveSession(); render(); });
   }
   function openProject(id) {
@@ -3735,7 +3748,7 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
     window.LitFX.before();
     box.innerHTML = html;
     insertPageHero();
-    if (state.page === "map") enhanceMapPanels();
+    if (state.page === "map" && !state.figPage) enhanceMapPanels();
     if (state.page === "screen") {
       bindScreenKeys(); paintMarks();
       const abs = box.querySelector(".screen-pin-abs");
@@ -3743,7 +3756,7 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
     }
     if (focusKey) { const el = box.querySelector(focusKey); if (el) el.focus({ preventScroll: true }); }
     window.LitFX.after();
-    if (state.page === "map") { drawMapCharts(); drawFigureCharts(); }
+    if (state.page === "map") { drawMapCharts(); drawFigureCharts(); drawFigPage(); }
     if (state.page === "home") mountWoodland();
     if (state.page === "home") bindHeroArt3D();
     runHeroFlip();
@@ -5031,7 +5044,7 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
   }
   function studyTablePanel(p) {
     const inc = p.records.filter(r => finalDecision(p, r) === "Include");
-    return '<div class="card"><h2>纳入文献一览（表） <span class="pill Include">Table 1 · Item 17</span></h2>' +
+    return '<div class="card"><h2>纳入文献 <span class="pill Include">Table 1 · Item 17 · ' + inc.length + ' 篇</span></h2>' +
       '<p class="muted">每篇纳入研究的元数据（固定数据契约字段）。</p>' +
       (inc.length
         ? '<div class="table-scroll"><table class="report-table"><tr><th>年份</th><th>ID</th><th>标题</th><th>期刊</th><th>DOI</th><th>关键词</th></tr>' +
@@ -5047,11 +5060,19 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
       const a = p.labels.A[r.rec_id] || {}, b = p.labels.B[r.rec_id] || {};
       return a.reason || b.reason || "";
     };
-    return '<div class="card"><h2>排除研究（含理由） <span class="pill Exclude">Table 2 · Item 16b</span></h2>' +
-      '<p class="muted">在标题/摘要筛选阶段排除的记录及理由。</p>' +
+    const reasonKey = r => (reasonOf(r) || "").trim() || "未填写理由";
+    const counts = {};
+    exc.forEach(r => { const k = reasonKey(r); counts[k] = (counts[k] || 0) + 1; });
+    const cur = counts[state.excludeReason] != null ? state.excludeReason : "";
+    const shown = cur ? exc.filter(r => reasonKey(r) === cur) : exc;
+    const chip = (k, label) => '<button type="button" class="chip' + (cur === k ? " on" : "") + '" data-excreason="' + esc(k) + '">' + esc(label) + '</button>';
+    const chips = exc.length ? '<div class="chips">' + chip("", "全部 " + exc.length) + Object.keys(counts).map(k => chip(k, k + " " + counts[k])).join("") + '</div>' : "";
+    return '<div class="card"><h2>排除研究 <span class="pill Exclude">Table 2 · Item 16b</span></h2>' +
+      '<p class="muted">在标题/摘要筛选阶段排除的记录及理由。</p>' + chips +
       (exc.length
-        ? '<div class="table-scroll"><table class="report-table"><tr><th>年份</th><th>ID</th><th>标题</th><th>排除理由</th></tr>' +
-          exc.map(r => '<tr><td>' + esc(r.year || "") + '</td><td>' + esc(r.rec_id) + '</td><td>' + esc(r.title) + '</td><td>' + esc(reasonOf(r) || "未填写理由") + '</td></tr>').join("") +
+        ? (cur ? '<div class="muted" style="margin-bottom:6px">只看：' + esc(cur) + '（' + shown.length + ' / ' + exc.length + '）</div>' : '') +
+          '<div class="table-scroll"><table class="report-table"><tr><th>年份</th><th>ID</th><th>标题</th><th>排除理由</th></tr>' +
+          shown.map(r => '<tr><td>' + esc(r.year || "") + '</td><td>' + esc(r.rec_id) + '</td><td>' + esc(r.title) + '</td><td>' + esc(reasonOf(r) || "未填写理由") + '</td></tr>').join("") +
           '</table></div>'
         : '<div class="empty">暂无排除记录。</div>') + '</div>';
   }
@@ -5258,10 +5279,10 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
       '<button class="btn-sm" data-figpng="keyword">关键词 PNG</button>' +
       '<button class="btn-sm" data-figpng="decision">判定 PNG</button></div>' +
       '<div class="grid-2">' +
-      '<div class="figure-box"><h3>年份分布</h3><div id="figYear" style="height:240px;width:100%"></div></div>' +
-      '<div class="figure-box"><h3>期刊分布（Top 10）</h3><div id="figJournal" style="height:240px;width:100%"></div></div>' +
-      '<div class="figure-box"><h3>作者关键词（Top 15）</h3><div id="figKeyword" style="height:240px;width:100%"></div></div>' +
-      '<div class="figure-box"><h3>判定分布</h3><div id="figDecision" style="height:240px;width:100%"></div></div>' +
+      '<div class="figure-box"><h3>年份分布 <button type="button" class="btn-sm" data-figexpand="year">展开 ↗</button></h3><div id="figYear" style="height:240px;width:100%"></div></div>' +
+      '<div class="figure-box"><h3>期刊分布（Top 10） <button type="button" class="btn-sm" data-figexpand="journal">展开 ↗</button></h3><div id="figJournal" style="height:240px;width:100%"></div></div>' +
+      '<div class="figure-box"><h3>作者关键词（Top 15） <button type="button" class="btn-sm" data-figexpand="keyword">展开 ↗</button></h3><div id="figKeyword" style="height:240px;width:100%"></div></div>' +
+      '<div class="figure-box"><h3>判定分布 <button type="button" class="btn-sm" data-figexpand="decision">展开 ↗</button></h3><div id="figDecision" style="height:240px;width:100%"></div></div>' +
       '</div></div>';
   }
   const figCharts = {};
@@ -5303,9 +5324,9 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
       figCharts.decision = cD;
       cD.setOption(Object.assign({}, base, { tooltip: { trigger: "item" }, legend: { bottom: 0, textStyle: { color: ink } },
         series: [{ type: "pie", radius: ["42%", "68%"], center: ["50%", "44%"],
-          data: [{ name: "纳入 Include", value: d.inc.length, itemStyle: { color: "#4f8f72" } },
-            { name: "排除 Exclude", value: d.exc.length, itemStyle: { color: "#b56576" } },
-            { name: "存疑 Unclear", value: d.uncl.length, itemStyle: { color: "#d9a441" } }],
+          data: [{ name: "纳入", value: d.inc.length, itemStyle: { color: "#4f8f72" } },
+            { name: "排除", value: d.exc.length, itemStyle: { color: "#b56576" } },
+            { name: "存疑", value: d.uncl.length, itemStyle: { color: "#d9a441" } }],
           label: { color: ink } }] }));
     }
   }
@@ -5488,7 +5509,7 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
       const det = document.createElement("details");
       det.className = "acc";
       det.dataset.acc = key;
-      const defOpen = /筛选结果总览|PRISMA|主题地图|研究方向|交互式/.test(titleText);
+      const defOpen = /总览|主题地图|研究方向|交互式/.test(titleText);
       det.open = state.accOpen[key] == null ? defOpen : !!state.accOpen[key];
       det.id = "map-sec-" + accN;
       const hc = h.cloneNode(true); hc.querySelectorAll(".pill").forEach(p => p.remove());
@@ -5527,6 +5548,97 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
       });
     }
   }
+  function overviewPanel(p) {
+    const info = p.importInfo || {};
+    const raw = info.rawCount != null ? info.rawCount : p.records.length;
+    const dup = info.duplicates != null ? info.duplicates : 0;
+    const n = p.records.length;
+    const inc = p.records.filter(r => finalDecision(p, r) === "Include");
+    const exc = p.records.filter(r => finalDecision(p, r) === "Exclude");
+    const uncl = p.records.filter(r => finalDecision(p, r) === "Unclear");
+    const decided = inc.length + exc.length + uncl.length;
+    const pending = Math.max(0, n - decided);
+    const rep = C.agreementReport(p.labels.A, p.labels.B, p.records);
+    const showKappa = !isSolo(p) && collab.revealed;
+    const box = (label, num, sub) => '<div class="prisma-box"><b>' + num + '</b><span>' + label + '</span>' + (sub ? '<em>' + sub + '</em>' : '') + '</div>';
+    return '<div class="card"><h2>总览 <span class="pill none">自动统计</span></h2>' +
+      '<div class="ov-hero">' +
+        '<div class="ov-num"><b>' + inc.length + '</b><span>最终纳入</span></div>' +
+        '<div class="ov-num"><b>' + decided + '<i> / ' + n + '</i></b><span>已筛选</span></div>' +
+        '<div class="ov-num"><b>' + pending + '</b><span>待筛选</span></div>' +
+      '</div>' +
+      '<div class="ov-sub">排除 ' + exc.length + ' · 存疑 ' + uncl.length +
+        (showKappa ? ' · <button class="btn-sm" data-page="validate">一致率 ' + fmt(rep.agreement) + ' · Kappa ' + kf(rep.kappa3) + ' → 复核分歧</button>' : '') + '</div>' +
+      '<h3 class="ov-h">PRISMA 流程</h3>' +
+      '<div class="prisma-flow">' +
+        '<div class="prisma-col"><h3>识别</h3>' + box('数据库检索', raw) + box('其他来源', 0) + '</div>' +
+        '<div class="prisma-col"><h3>去重</h3>' + box('去重后进入筛选', n, '剔除重复 ' + dup) + '</div>' +
+        '<div class="prisma-col"><h3>筛选</h3>' + box('已判断', decided, '待判断 ' + pending) + box('排除', exc.length) + box('存疑', uncl.length) + '</div>' +
+        '<div class="prisma-col"><h3>纳入</h3>' + box('最终纳入研究', inc.length) + '</div>' +
+      '</div>' + prismaChecklist() + '</div>';
+  }
+  const FIG_PAGES = {
+    year: { title: "年份分布", hint: "点一根柱子，看那一年的纳入文献" },
+    journal: { title: "期刊分布（Top 10）", hint: "点一本期刊，看它的文献" },
+    keyword: { title: "作者关键词（Top 15）", hint: "点一个关键词，看含它的文献" },
+    decision: { title: "判定分布", hint: "点一块，看那一类文献" }
+  };
+  function figPickRecords(p, key, pick) {
+    const d = reportData(p);
+    if (key === "year") return d.inc.filter(r => String(r.year == null ? "" : r.year) === pick);
+    if (key === "journal") return d.inc.filter(r => ((r.journal || "").trim() || "未标注") === pick);
+    if (key === "keyword") return d.inc.filter(r => (r.author_keywords || "").split(/[;,，/]+/).map(s => s.trim()).includes(pick));
+    if (key === "decision") return pick === "纳入" ? d.inc : pick === "排除" ? d.exc : pick === "存疑" ? d.uncl : [];
+    return [];
+  }
+  function figPageList(p, key, pick) {
+    if (!pick) return '<div class="muted">上面点一项，这里会列出对应的文献。</div>';
+    const rs = figPickRecords(p, key, pick);
+    return '<div class="row tight"><b>' + esc(pick) + '</b><span class="muted">' + rs.length + ' 篇</span></div>' +
+      (rs.length ? '<ul class="fig-pick-list">' + rs.map(r => '<li><span class="muted">' + esc(r.year || "n.d.") + '</span> · ' + esc(r.title || "") +
+        '<div class="muted">' + esc(r.journal || "") + ' ' + (r.doi ? doiLink(r) : "") + '</div></li>').join("") + '</ul>'
+        : '<div class="empty">这一项下没有文献。</div>');
+  }
+  function figPageHtml(p) {
+    const key = FIG_PAGES[state.figPage] ? state.figPage : "year";
+    const meta = FIG_PAGES[key];
+    return '<div class="card fig-page"><div class="row tight" style="justify-content:space-between">' +
+      '<button class="btn-sm" data-figback="1">← 返回图表</button><span class="muted">04 图表 · 展开</span></div>' +
+      '<h2>' + meta.title + '</h2><p class="muted">' + meta.hint + '</p>' +
+      '<div id="figPageChart" style="height:460px;width:100%"></div>' +
+      figPageList(p, key, state.figPick) + '</div>';
+  }
+  function drawFigPage() {
+    if (state.page !== "map" || !state.figPage || !window.echarts || !state.project) return;
+    const el = $("figPageChart"); if (!el) return;
+    const p = state.project, d = reportData(p);
+    const ink = cssVar("--ink") || "#333", bg = cssVar("--surface") || "#ffffff";
+    const accent = cssVar("--accent") || "#A3B14E";
+    const base = { textStyle: { color: ink }, backgroundColor: bg };
+    const chart = window.echarts.init(el); mapCharts.push(chart);
+    if (state.figPage === "year") {
+      const ys = Object.keys(d.years).sort();
+      chart.setOption(Object.assign({}, base, { tooltip: { trigger: "axis" },
+        grid: { left: 40, right: 16, top: 24, bottom: 20 },
+        xAxis: { type: "category", data: ys, axisLabel: { color: ink } },
+        yAxis: { type: "value", minInterval: 1, axisLabel: { color: ink } },
+        series: [{ type: "bar", data: ys.map(y => d.years[y]), itemStyle: { color: accent }, label: { show: true, position: "top", color: ink } }] }));
+    } else if (state.figPage === "journal") {
+      const js = Object.entries(d.journals).sort((a, b) => b[1] - a[1]).slice(0, 10).reverse();
+      chart.setOption(Object.assign({}, base, _figBar(js.map(x => x[0]), js.map(x => x[1]), accent, ink)));
+    } else if (state.figPage === "keyword") {
+      const ks = Object.entries(d.keywords).sort((a, b) => b[1] - a[1]).slice(0, 15).reverse();
+      chart.setOption(Object.assign({}, base, _figBar(ks.map(x => x[0]), ks.map(x => x[1]), accent, ink)));
+    } else {
+      chart.setOption(Object.assign({}, base, { tooltip: { trigger: "item" }, legend: { bottom: 0, textStyle: { color: ink } },
+        series: [{ type: "pie", radius: ["42%", "68%"], center: ["50%", "44%"],
+          data: [{ name: "纳入", value: d.inc.length, itemStyle: { color: "#4f8f72" } },
+            { name: "排除", value: d.exc.length, itemStyle: { color: "#b56576" } },
+            { name: "存疑", value: d.uncl.length, itemStyle: { color: "#d9a441" } }],
+          label: { color: ink } }] }));
+    }
+    chart.on("click", params => { state.figPick = String(params.name); render(); });
+  }
   function viewMap() {
     const p = state.project;
     if (collab.active && !collab.revealed) {
@@ -5546,16 +5658,8 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
     const fp = p.importInfo ? p.importInfo.fingerprint : C.poolFingerprint(p.records);
     const list = y => inc.filter(r => String(r.year) === y).map(r => '<li>' + esc(r.title) + ' <span style="font-size:11px">' + doiLink(r) + '</span><div class="muted">' + esc(r.journal || "") + '</div></li>').join("");
     const stat = (t, n) => '<dt class="muted">' + t + '</dt><dd>' + n + '</dd>';
-    return resultsSummaryPanel(p) + prismaPanel(p) + studyTablePanel(p) + excludedTablePanel(p) + studyWallPanel(p) + figureChartsPanel(p) + thematicPanel(p) +
-      '<div class="atlas"><div class="atlas-canvas"><h2>纳入文献年份分布</h2><p class="muted">点一根柱子，看这一年的文献。</p>' +
-      (yKeys.length ? '<div class="atlas-years">' + yKeys.map(y => '<button type="button" popovertarget="yr-' + esc(y) + '"><b>' + years[y] + '</b><i style="height:' + (years[y] / maxY * 80) + '%"></i><span class="muted">' + esc(y) + '</span></button>').join("") + '</div>' +
-        yKeys.map(y => '<div class="drawer" id="yr-' + esc(y) + '" popover><h2>' + esc(y) + ' 年</h2><ul>' + list(y) + '</ul><button type="button" popovertarget="yr-' + esc(y) + '" popovertargetaction="hide">关闭</button></div>').join("")
-        : '<div class="empty"><b>尚无纳入文献</b><br>完成筛选后，这里会画出年份分布。</div>') + '</div>' +
-      '<aside class="atlas-side"><dl>' + stat("导入", p.importInfo ? p.importInfo.rawCount : p.records.length) + stat("去重后", p.records.length) +
-      stat("已筛选", isSolo(p) ? Object.keys(p.labels.A).length : Object.keys(p.labels.A).length + ' / ' + Object.keys(p.labels.B).length) + stat("最终纳入", inc.length) + '</dl>' +
-      '<h2>关键词命中</h2>' + (topKw.length ? topKw.map(([k, n]) => '<div class="row tight" style="justify-content:space-between"><span>' + esc(k) + '</span><b>' + n + '</b></div>').join("") : '<p class="muted">配置高亮词后显示</p>') +
-      (isSolo(p) ? '' : '<p class="muted">一致性 ' + fmt(rep.agreement) + ' · Kappa ' + kf(rep.kappa3) + ' · 分歧 ' + rep.disagreements.length + ' · 存疑 ' + rep.unclear.length + '</p>') +
-      '<p class="muted">记录池指纹 <code>' + esc(fp) + '</code></p><button class="btn-sm no-print" id="btnPrint" type="button">打印 / 存为 PDF</button></aside></div>' +
+    if (state.figPage) return figPageHtml(p);
+    return overviewPanel(p) + studyTablePanel(p) + excludedTablePanel(p) + figureChartsPanel(p) + thematicPanel(p) +
       discoverySection() + exportReportCard(p);
   }
 
@@ -5924,6 +6028,13 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
     render();
   }
 
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-figexpand],[data-figback],[data-excreason]");
+    if (!b || !state.project) return;
+    if (b.dataset.figexpand) { state.figPage = b.dataset.figexpand; state.figPick = null; render(); window.scrollTo(0, 0); return; }
+    if (b.dataset.figback) { state.figPage = null; state.figPick = null; render(); return; }
+    if (b.dataset.excreason !== undefined) { state.excludeReason = (state.excludeReason || "") === b.dataset.excreason ? "" : b.dataset.excreason; render(); return; }
+  });
   document.addEventListener("toggle", e => { if (e.target.id === "xchg") state.xchgOpen = e.target.open; }, true);
   document.addEventListener("toggle", e => {
     const el = e.target;
