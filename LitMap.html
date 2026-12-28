@@ -3718,6 +3718,7 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
     : '<span class="muted">无 DOI</span>';
   const finalDecision = (p, r) => (p.arbitration[r.rec_id] || {}).decision ||
     (p.labels.B[r.rec_id] || {}).decision || (p.labels.A[r.rec_id] || {}).decision || "";
+  const mapDataSig = p => p.records.filter(r => finalDecision(p, r) === "Include").map(r => r.rec_id).join("|");
   const docIconSvg = () => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></svg>';
 
   /* ---------- shell ---------- */
@@ -5692,7 +5693,7 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
     mapCharts = [];
     Object.keys(figCharts).forEach(k => { delete figCharts[k]; });
   }
-  function resetDiscoveryState() { state.mapData = null; state.discoveryReport = null; state.reviewHints = null; themeState = null; }
+  function resetDiscoveryState() { state.mapData = null; state.mapDataSig = null; state.mapDataStale = false; state.discoveryReport = null; state.reviewHints = null; themeState = null; }
   function reportHtml(rep) {
     const m = rep.metrics || {};
     const dirs = rep.directions || [];
@@ -5761,14 +5762,23 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
   }
   function discoverySection() {
     if (!(state.backend && API.auth() && (!collab.active || collab.revealed))) return "";
-    const data = state.mapData, rep = state.discoveryReport;
+    let data = state.mapData;
+    const rep = state.discoveryReport;
+    // The map data is a snapshot: if the final included set has changed since it was
+    // loaded, it is stale. Never show old "0 included" numbers after labels changed.
+    if (data && state.mapDataSig !== mapDataSig(state.project)) {
+      state.mapData = null; state.mapDataSig = null; data = null; state.mapDataStale = true;
+    }
     const review = reviewHintsSection();
     const clustering = data ? (data.clusters || []).map(c => c.id + "：" + esc((c.keywords || []).join(", "))).join("；") : "";
     return review + '<div class="card"><h2>交互式文献地图 <span class="pill Include">服务器计算</span></h2>' +
       '<p class="muted">基于最终纳入集（由人工筛选与仲裁确定）的作者关键词共现分析：关键词频次、聚类、中心性、年份与期刊分布。全部数值由服务器确定性计算，不经过大模型。</p>' +
       (!data
-        ? '<button class="primary" id="btnLoadMap">加载交互式文献地图</button>'
+        ? '<button class="primary" id="btnLoadMap">加载交互式文献地图</button>' +
+          (state.mapDataStale ? '<div class="hint">纳入文献有变化 —— 之前加载的地图数据已失效，请重新加载。</div>' : '')
         : '<div class="kv">纳入文献 ' + esc(String(data.included_count)) + ' 条 · 关键词 ' + esc(String((data.keyword_frequency || []).length)) + ' 个 · 聚类 ' + esc(String((data.clusters || []).length)) + ' 个</div>' +
+          '<div class="row tight" style="margin-top:6px"><button class="btn-sm" id="btnReloadMap">刷新数据</button>' +
+          '<span class="muted">纳入文献变化后请刷新</span></div>' +
           '<h3>关键词共现网络</h3><div id="chartNetwork" style="height:460px;width:100%"></div>' +
           '<div class="grid-2"><div><h3>高频作者关键词</h3><div id="chartKeywords" style="height:320px;width:100%"></div></div>' +
           '<div><h3>年份分布</h3><div id="chartYears" style="height:320px;width:100%"></div></div></div>' +
@@ -5994,8 +6004,11 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
     const justUnrevealed = !prog.revealed && collab.revealed;
     const membersChanged = JSON.stringify(prog.member_names || null) !== JSON.stringify(prev.member_names || null);
     const arbChanged = (prog.arbitration_sig || "") !== (prev.arbitration_sig || "");
+    const countsChanged = JSON.stringify(prog.labeled || null) !== JSON.stringify(prev.labeled || null);
     if (!changed && !poolChanged && !justRevealed && !justUnrevealed) return;
-    if (poolChanged || justRevealed || justUnrevealed || membersChanged || arbChanged) { await loadCollabProject(); }
+    // label counts changed elsewhere (another tab / device): reload the actual labels too,
+    // not just the progress numbers — otherwise the maps would show a stale included set.
+    if (poolChanged || justRevealed || justUnrevealed || membersChanged || arbChanged || countsChanged) { await loadCollabProject(); }
     else {
       collab.progress = prog;
       state.project.locked = { A: !!prog.locked.A, B: !!prog.locked.B };
@@ -6344,11 +6357,13 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
     if (t.id === "btnCopyCombined") {
       copyText((p.query && (p.query.combinedQuery || p.query.ts)) || "", "合并检索式已复制。"); return;
     }
-    if (t.id === "btnLoadMap") {
+    if (t.id === "btnLoadMap" || t.id === "btnReloadMap") {
       t.disabled = true; t.textContent = "加载中…";
       try {
         const res = await API.mapData();
         state.mapData = res.map;
+        state.mapDataSig = mapDataSig(p);
+        state.mapDataStale = false;
         render(); toast("已加载文献地图");
       } catch (err) { collabErr("文献地图加载失败", err); }
       return;
@@ -6358,7 +6373,7 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
       try {
         const res = await API.mapDiscover({});
         state.discoveryReport = res;
-        if (res.map) state.mapData = res.map;
+        if (res.map) { state.mapData = res.map; state.mapDataSig = mapDataSig(p); state.mapDataStale = false; }
         try { await API.saveArtifact("report", res); } catch (e) { /* non-fatal */ }
         render(); toast(res.source === "llm" ? "已生成方向报告" : "已生成离线结果");
       } catch (err) { collabErr("方向报告生成失败", err); }
