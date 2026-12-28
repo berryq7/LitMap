@@ -223,8 +223,10 @@ class LlmClient:
             data = self.transport(url, headers, payload, self.settings.timeout_seconds)
             choices = data.get("choices") or []
             content = ""
+            finish_reason = ""
             if choices:
                 content = ((choices[0] or {}).get("message") or {}).get("content") or ""
+                finish_reason = str((choices[0] or {}).get("finish_reason") or "")
             usage = data.get("usage") or {}
             tokens_in = int(usage.get("prompt_tokens") or 0)
             tokens_out = int(usage.get("completion_tokens") or 0)
@@ -237,6 +239,7 @@ class LlmClient:
                 "provider": self.settings.provider,
                 "tokens_in": tokens_in,
                 "tokens_out": tokens_out,
+                "finish_reason": finish_reason,
             }
         except LlmError as exc:
             msg = sanitize(exc.message, self.settings.api_key)

@@ -2199,6 +2199,7 @@
     if (!(state.backend && API.auth() && (!collab.active || collab.revealed))) return "";
     let data = state.mapData;
     const rep = state.discoveryReport;
+    const attempted = !!(rep && (Number(((rep.metrics || {}).attempts)) || 0) > 0);
     // The map data is a snapshot: if the final included set has changed since it was
     // loaded, it is stale. Never show old "0 included" numbers after labels changed.
     if (data && state.mapDataSig !== mapDataSig(state.project)) {
@@ -2221,7 +2222,7 @@
           centralityHtml(data) +
           '<div class="hint"><b>聚类：</b>' + (clustering || "—") + '</div>') +
       '</div>' +
-      '<div class="card"><h2>研究方向报告 <span class="pill ' + (rep && rep.source === "llm" ? "Include" : "none") + '">' + (rep && rep.source === "llm" ? "大模型 + DOI 校验" : (rep ? "离线 / 未调用模型" : "未生成")) + '</span></h2>' +
+      '<div class="card"><h2>研究方向报告 <span class="pill ' + (rep && rep.source === "llm" ? "Include" : (rep && attempted ? "Exclude" : "none")) + '">' + (rep && rep.source === "llm" ? "大模型 + DOI 校验" : (rep ? (attempted ? "模型已调用 · 未通过校验" : "离线 / 未调用模型") : "未生成")) + '</span></h2>' +
       '<p class="muted">Discovery Agent 仅用于发现研究模式与缺口，不做任何纳入 / 排除判断；每条方向必须附纳入集内的真实 DOI 与逐字引文回执，未通过校验的方向会被服务器直接剔除。</p>' +
       (!rep ? '<button class="primary" id="btnDiscover">生成研究方向报告（DOI 校验）</button>' : reportHtml(rep)) + '</div>';
   }

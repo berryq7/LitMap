@@ -67,7 +67,7 @@ Hard rules:
 - record_id must be an id from the provided catalogue, the DOI must be that record's DOI, and the quote must be copied word-for-word from that record (at least 12 characters).
 - gap, focus, rationale and evidence_span must be specific and checkable: rationale and evidence_span must mention at least one concrete record id, year, journal, keyword or number from the provided data. Generic filler like "more research is needed" or "the field is understudied" is NOT acceptable and will be rejected.
 - Never invent DOIs, record ids or quotes. If you cannot support a direction with a real receipt, omit the direction.
-- Propose at most 6 directions. Prefer directions grounded in 2 or more included records.
+- Propose at most 6 directions, but prefer 2-4 concise ones. Prefer directions grounded in 2 or more included records. Keep the whole JSON compact: short fields, at most 1-2 evidence receipts per direction where possible (the JSON has a size limit).
 - Write all human-readable fields (summary, title, gap, focus, rationale, evidence_span, next_step) in Simplified Chinese. The "quote" field MUST stay the exact original wording from the record (do not translate or paraphrase it)."""
 
 RETRY_PROMPT = (
@@ -268,7 +268,7 @@ def run_discovery_agent(
     for attempt in (1, 2):
         attempts = attempt
         try:
-            resp = client.chat(messages, actor=actor, kind="discovery", temperature=0.3, max_tokens=2200)
+            resp = client.chat(messages, actor=actor, kind="discovery", temperature=0.3, max_tokens=4096)
         except LlmBudgetError as exc:
             trace.append({"iteration": attempt, "stage": "call", "accepted": False, "issues": [exc.message], "limited": exc.code})
             return _offline(records, map_data, exc.message, trace, attempts, limited=exc.code)
@@ -283,6 +283,9 @@ def run_discovery_agent(
 
         content = resp.get("content", "")
         obj, parse_err = extract_json(content)
+        if obj is None and str(resp.get("finish_reason") or "") == "length":
+            parse_err += (" The reply was cut off by the output limit (finish_reason=length). "
+                          "On retry be more concise: at most 3 directions, shorter fields.")
         if obj is None:
             verification = {
                 "ok": False, "issues": [parse_err], "directions": [],
