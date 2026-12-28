@@ -247,7 +247,14 @@ def verify_doi(
 
 
 def _norm_text(text: Any) -> str:
-    return re.sub(r"\s+", " ", str(text or "")).strip().lower()
+    s = str(text or "")
+    # typographic punctuation / ligatures / odd spaces that LLM quotes often normalise differently
+    for a, b in (("\u2019", "'"), ("\u2018", "'"), ("\u201c", '"'), ("\u201d", '"'),
+                 ("\u2013", "-"), ("\u2014", "-"), ("\u2212", "-"),
+                 ("\ufb01", "fi"), ("\ufb02", "fl"),
+                 ("\u00a0", " "), ("\u2009", " "), ("\u200b", "")):
+        s = s.replace(a, b)
+    return re.sub(r"\s+", " ", s).strip().lower()
 
 
 def verify_receipt(records: Sequence[Dict[str, Any]], receipt: Dict[str, Any]) -> Dict[str, Any]:

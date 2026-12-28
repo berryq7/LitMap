@@ -67,7 +67,8 @@ Hard rules:
 - record_id must be an id from the provided catalogue, the DOI must be that record's DOI, and the quote must be copied word-for-word from that record (at least 12 characters).
 - gap, focus, rationale and evidence_span must be specific and checkable: rationale and evidence_span must mention at least one concrete record id, year, journal, keyword or number from the provided data. Generic filler like "more research is needed" or "the field is understudied" is NOT acceptable and will be rejected.
 - Never invent DOIs, record ids or quotes. If you cannot support a direction with a real receipt, omit the direction.
-- Propose at most 6 directions. Prefer directions grounded in 2 or more included records."""
+- Propose at most 6 directions. Prefer directions grounded in 2 or more included records.
+- Write all human-readable fields (summary, title, gap, focus, rationale, evidence_span, next_step) in Simplified Chinese. The "quote" field MUST stay the exact original wording from the record (do not translate or paraphrase it)."""
 
 RETRY_PROMPT = (
     "Your JSON failed the deterministic verifier. Fix every issue and return ONLY the corrected JSON object "
@@ -263,6 +264,7 @@ def run_discovery_agent(
     attempts = 0
     corrected = False
     last_issues: List[str] = []
+    last_verification = None
     for attempt in (1, 2):
         attempts = attempt
         try:
@@ -289,6 +291,7 @@ def run_discovery_agent(
             }
         else:
             verification = verify_report(obj, records)
+        last_verification = verification
 
         if verification["ok"]:
             trace.append(
@@ -326,6 +329,32 @@ def run_discovery_agent(
                 {"role": "assistant", "content": content},
                 {"role": "user", "content": RETRY_PROMPT.format(feedback="\n".join("- " + i for i in last_issues[:10]))},
             ]
+
+    # Graceful degradation: after the retry we may still have some verified directions.
+    # Keeping them (with a clear "partial" flag) is far more useful than throwing the whole report away.
+    if last_verification and last_verification.get("directions"):
+        metrics = dict(last_verification.get("metrics") or {})
+        metrics["attempts"] = attempts
+        metrics["corrected"] = corrected
+        model = ""
+        for tr in reversed(trace):
+            if tr.get("model"):
+                model = tr["model"]
+                break
+        return {
+            "source": "llm",
+            "partial": True,
+            "partialReason": "模型两次输出都没有完全通过确定性校验；已保留通过校验的 " + str(metrics.get("verified", 0)) +
+                             " 条方向，剔除 " + str(metrics.get("rejected", 0)) + " 条。可点「重新生成方向报告」再试一次。",
+            "generated_at": _now(),
+            "model": model,
+            "included_count": len(records),
+            "summary": last_verification.get("summary", ""),
+            "directions": last_verification["directions"],
+            "metrics": metrics,
+            "map": map_data,
+            "trace": trace,
+        }
 
     reason = "Verifier rejected the discovery report after one self-correction retry: " + "; ".join(last_issues[:3])
     return _offline(records, map_data, reason, trace, attempts)

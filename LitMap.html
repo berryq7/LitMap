@@ -5576,6 +5576,7 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
     const why = busy ? "AI 请求太频繁了，等一两分钟再点「重新生成」。" : (rep.fallbackReason || "这次没有调用到模型。");
     return (failed ? '<div class="banner error" style="margin:10px 0 0"><b>这次没有生成出报告。</b><br>' + esc(why) +
         (noDoi.length ? '<br>另外，' + esc(noDoi.join("、")) + ' 没有 DOI，引用它的方向没通过校验。' : '') + '</div>' : '') +
+      (rep.partial ? '<div class="banner error" style="margin:10px 0 0">' + esc(rep.partialReason || "模型输出部分未通过校验，已保留通过校验的方向。") + '</div>' : '') +
       '<div class="kv"' + (failed ? ' hidden' : '') + '>纳入文献 ' + esc(String(rep.included_count || 0)) + ' 条 · 提出方向 ' + esc(String(m.proposed || 0)) +
       ' · 通过校验 ' + esc(String(m.verified || 0)) + ' · 已剔除 ' + esc(String(m.rejected || 0)) +
       ' · DOI 校验通过率 <b>' + esc(String(m.verified_rate_pct || 0)) + '%</b> · 幻觉率 ' + esc(String(m.hallucination_rate_pct || 0)) + '%' +

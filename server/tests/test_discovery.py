@@ -130,6 +130,18 @@ def test_verify_report_rejects_non_verbatim_and_mismatched_doi():
     assert any("quote_not_verbatim" in i for i in res["issues"])
 
 
+def test_verify_report_tolerates_typographic_quotes():
+    recs = [dict(RECORDS[0])]
+    recs[0]["abstract"] = "It\u2019s clear that higher connectivity helps birds."
+    rep = good_report()
+    rep["directions"][0]["evidence"] = [{"record_id": "R001", "doi": "10.1/a",
+                                         "quote": "It's clear that higher connectivity helps birds."}]
+    r2 = discovery_agent.verify_report(rep, recs)
+    assert r2["directions"], r2["issues"]
+    # sanity: the typographic normaliser really applies
+    assert map_tools._norm_text("Bird\u2019s \u2014 data") == "bird's - data"
+
+
 def test_verify_report_structure_errors():
     for bad in ({}, {"directions": "nope"}, {"summary": 1, "directions": []}):
         res = discovery_agent.verify_report(bad, RECORDS)
@@ -167,13 +179,15 @@ def test_discovery_retries_once_with_feedback_then_accepts(db_path):
     assert [t["accepted"] for t in res["trace"]] == [False, True]
 
 
-def test_discovery_falls_back_when_retry_still_hallucinated(db_path):
+def test_discovery_keeps_verified_directions_when_retry_still_partial(db_path):
     client, transport = _client(db_path, [json.dumps(hallucinated_report()), json.dumps(hallucinated_report())])
     res = discovery_agent.run_discovery_agent(client, RECORDS, MAP, actor="m1")
-    assert res["source"] == "offline"
-    assert res["directions"] == []
-    assert res["map"] == MAP
-    assert res["fallbackReason"]
+    # After the one retry we still keep the directions whose receipts verified (2 of 3),
+    # instead of throwing the whole report away.
+    assert res["source"] == "llm" and res.get("partial") is True
+    assert len(res["directions"]) == 2
+    assert res["metrics"]["verified"] == 2 and res["metrics"]["rejected"] == 1
+    assert res["map"] == MAP and res["partialReason"]
     assert len(transport.calls) == 2
 
 
