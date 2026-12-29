@@ -2548,7 +2548,7 @@ body[data-view=screen] #content::before, body[data-view=validate] #content::befo
 .boot-mask-x{stroke-width:17;animation-delay:.75s;animation-duration:.5s}
 .boot-mask-t{stroke-width:16;animation-delay:1.1s;animation-duration:.45s}
 .boot-brush{stroke:none}
-.boot-penpath{stroke-width:20;animation-duration:1.05s;animation-delay:.12s}
+.boot-penpath{stroke-width:20;animation-duration:1.05s;animation-delay:.12s;animation-timing-function:cubic-bezier(.5,.05,.3,1)}
 .boot-script-a{stroke:none}
 .boot-wipe{transform-origin:0 0;transform:scaleX(0);animation:bootWipe 1.05s cubic-bezier(.45,.1,.4,1) .12s forwards}
 @keyframes bootWipe{to{transform:scaleX(1)}}
@@ -2601,18 +2601,18 @@ body[data-view=screen] #content::before, body[data-view=validate] #content::befo
 @media (prefers-reduced-motion: reduce){.boot-straw{animation:none;opacity:1}}
 
 /* writing fill + strawberry growth (overrides the pop-only version) */
-.boot-maskfill{fill:#fff;opacity:0;animation:bootFill .18s linear 1.12s forwards}
+.boot-maskfill{fill:#fff;opacity:0;animation:bootFill .4s ease-out 1.02s forwards}
 @keyframes bootFill{to{opacity:1}}
-.boot-straw{opacity:1;transform-box:fill-box;transform-origin:50% 100%;animation:strawSway 1.8s ease-in-out 1.9s infinite alternate}
-.straw-stem{stroke-dasharray:16;stroke-dashoffset:16;animation:strawStem .35s ease .95s forwards}
+.boot-straw{opacity:1;transform-box:fill-box;transform-origin:50% 100%;animation:strawSway 1.8s ease-in-out 1.8s infinite alternate}
+.straw-stem{stroke-dasharray:16;stroke-dashoffset:16;animation:strawStem .35s ease .86s forwards}
 @keyframes strawStem{to{stroke-dashoffset:0}}
 .straw-leaf,.straw-leaf2{transform-box:fill-box;transform-origin:20px 14px;opacity:0;animation:strawLeaf .35s cubic-bezier(.2,1.3,.4,1) forwards}
-.straw-leaf{animation-delay:1.15s}
-.straw-leaf2{animation-delay:1.3s}
+.straw-leaf{animation-delay:1.05s}
+.straw-leaf2{animation-delay:1.2s}
 @keyframes strawLeaf{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1)}}
-.straw-body{transform-box:fill-box;transform-origin:50% 100%;opacity:0;animation:strawGrow .55s cubic-bezier(.25,1.2,.4,1) 1.3s forwards}
+.straw-body{transform-box:fill-box;transform-origin:50% 100%;opacity:0;animation:strawGrow .55s cubic-bezier(.25,1.2,.4,1) 1.16s forwards}
 @keyframes strawGrow{0%{opacity:0;transform:scale(.15)}55%{opacity:1;transform:scale(.75)}100%{opacity:1;transform:scale(1)}}
-.straw-seed{opacity:0;animation:strawSeed .3s ease 1.65s forwards}
+.straw-seed{opacity:0;animation:strawSeed .3s ease 1.52s forwards}
 @keyframes strawSeed{to{opacity:1}}
 @media (prefers-reduced-motion: reduce){
   .boot-maskfill{animation:none;opacity:1}
@@ -6858,9 +6858,9 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
   (function hideBootLoader() {
     const el = document.getElementById("bootLoader");
     if (!el) return;
-    // let the A, berry sprig and sparks play (min ~2.0s from navigation start), then fade out
+    // let the A, berry sprig and sparks play (min ~2.15s from navigation start), then fade out
     const waited = (window.performance && performance.now) ? performance.now() : 0;
-    const delay = Math.max(0, 2000 - waited);
+    const delay = Math.max(0, 2150 - waited);
     setTimeout(() => {
       el.classList.add("out");
       setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 480);
