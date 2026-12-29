@@ -143,7 +143,7 @@ def run_themes_agent(
     for attempt in (1, 2):
         attempts = attempt
         try:
-            resp = client.chat(messages, actor=actor, kind="themes", temperature=0.2, max_tokens=1200)
+            resp = client.chat(messages, actor=actor, kind="themes", temperature=0.2, max_tokens=2600)
         except LlmBudgetError as exc:
             trace.append({"iteration": attempt, "stage": "call", "accepted": False, "issues": [exc.message], "limited": exc.code})
             return _offline(exc.message, trace, limited=exc.code, attempts=attempts)
@@ -159,6 +159,8 @@ def run_themes_agent(
         content = resp.get("content", "")
         obj, parse_err = extract_json(content)
         if obj is None:
+            if resp.get("finish_reason") == "length":
+                parse_err = (parse_err + " " if parse_err else "") + "Output was cut off by the max_tokens limit; return the same themes JSON more concisely."
             verification = {"ok": False, "issues": [parse_err], "themes": []}
         else:
             verification = verify_themes(obj, clusters, records)
