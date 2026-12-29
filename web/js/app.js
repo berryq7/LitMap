@@ -2901,7 +2901,10 @@
             if (th && th.evidence && th.evidence.length) { ts.reps[g.id] = th.evidence.map(e => e.rec_id); g.evidence = th.evidence; }
           });
           saveTheme(); render(); toast("已用模型命名分组");
-        } else { banner((res && res.message) || "未生成分组命名（离线）", "error"); render(); }
+        } else {
+          const why = (res && (res.fallbackReason || res.message)) || "未生成分组命名（离线）";
+          banner("未用模型命名分组：" + why + (res && res.limited ? "（" + res.limited + "）" : ""), "error"); render();
+        }
       } catch (err) { collabErr("分组命名失败", err); }
       return;
     }
