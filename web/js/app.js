@@ -3177,9 +3177,9 @@
   (function hideBootLoader() {
     const el = document.getElementById("bootLoader");
     if (!el) return;
-    // let the letter finish being written (min ~1.05s from navigation start), then fade out
+    // let the letter, leaves, bird and sparks play (min ~1.5s from navigation start), then fade out
     const waited = (window.performance && performance.now) ? performance.now() : 0;
-    const delay = Math.max(0, 1050 - waited);
+    const delay = Math.max(0, 1500 - waited);
     setTimeout(() => {
       el.classList.add("out");
       setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 480);
