@@ -2525,3 +2525,25 @@ body[data-view=screen] #content::before, body[data-view=validate] #content::befo
 .fig-page .fig-pick-list{margin:8px 0 0;padding-left:18px}
 .fig-page .fig-pick-list li{margin:6px 0;line-height:1.6}
 .figure-box>h3 .btn-sm{margin-left:8px;font-weight:400}
+
+
+/* ===== boot loader: a letter A written in ink (shown while the single-file app parses) ===== */
+.boot-loader{position:fixed;inset:0;z-index:400;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;
+  background:radial-gradient(900px 620px at 50% 28%,#2b3521,#1d2415 72%);color:#e3e4d7;
+  transition:opacity .45s ease}
+.boot-loader.out{opacity:0;pointer-events:none}
+.boot-a{width:104px;height:104px;overflow:visible}
+.boot-stroke{fill:none;stroke:#e3e4d7;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:100;stroke-dashoffset:100;animation:bootDraw .55s cubic-bezier(.5,0,.3,1) forwards}
+.boot-stroke-2{animation-delay:.4s}
+.boot-stroke-x{stroke:#ff4d94;animation-delay:.95s}
+.boot-dot{fill:#ff4d94;opacity:0;transform-box:fill-box;transform-origin:center;animation:bootDot .35s ease .92s forwards}
+@keyframes bootDraw{to{stroke-dashoffset:0}}
+@keyframes bootDot{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
+.boot-name{font-family:LitSerif,Georgia,"Songti SC",serif;font-size:27px;font-weight:700;letter-spacing:.26em;padding-left:.26em;line-height:1.1}
+.boot-sub{font-family:LitText,Georgia,serif;font-style:italic;font-size:12.5px;color:#b4b8a2;letter-spacing:.06em}
+@media (prefers-reduced-motion: reduce){
+  .boot-stroke{animation:none;stroke-dashoffset:0}
+  .boot-dot{animation:none;opacity:1}
+  .boot-loader{transition:none}
+}

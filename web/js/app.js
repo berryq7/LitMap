@@ -3174,6 +3174,17 @@
   if (!restoreSession()) state.page = "home";
   render();
   initBackend();
+  (function hideBootLoader() {
+    const el = document.getElementById("bootLoader");
+    if (!el) return;
+    // let the letter finish being written (min ~1.05s from navigation start), then fade out
+    const waited = (window.performance && performance.now) ? performance.now() : 0;
+    const delay = Math.max(0, 1050 - waited);
+    setTimeout(() => {
+      el.classList.add("out");
+      setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 480);
+    }, delay);
+  })();
 })();
 
 /* Presentation only: theme toggle, page transition and a small decision stamp. */
