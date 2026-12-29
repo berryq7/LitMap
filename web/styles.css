@@ -2538,6 +2538,7 @@ body[data-view=screen] #content::before, body[data-view=validate] #content::befo
 .boot-mask-x{stroke-width:17;animation-delay:.75s;animation-duration:.5s}
 .boot-mask-t{stroke-width:16;animation-delay:1.1s;animation-duration:.45s}
 .boot-brush{stroke:none}
+.boot-penpath{stroke-width:20;animation-duration:1.05s;animation-delay:.12s}
 .boot-script-a{stroke:none}
 .boot-wipe{transform-origin:0 0;transform:scaleX(0);animation:bootWipe 1.05s cubic-bezier(.45,.1,.4,1) .12s forwards}
 @keyframes bootWipe{to{transform:scaleX(1)}}
@@ -2576,3 +2577,15 @@ body[data-view=screen] #content::before, body[data-view=validate] #content::befo
   .boot-name span{animation:none;opacity:1;transform:none}
   .boot-loader{transition:none}
 }
+
+/* strawberry replacing the berry sprig */
+.boot-straw{opacity:0;transform-box:fill-box;transform-origin:50% 100%;
+  animation:strawPop .45s cubic-bezier(.2,1.5,.4,1) 1.25s forwards, strawSway 2.2s ease-in-out 1.95s infinite alternate}
+.straw-body{fill:#ff4d94}
+.straw-leaf{fill:#93a84e}
+.straw-leaf2{fill:#7a8f3f}
+.straw-stem{fill:none;stroke:#93a84e;stroke-width:2.4;stroke-linecap:round}
+.straw-seed{fill:#ffe3ef}
+@keyframes strawPop{from{opacity:0;transform:scale(.2) rotate(-12deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+@keyframes strawSway{from{transform:rotate(-3deg)}to{transform:rotate(3deg)}}
+@media (prefers-reduced-motion: reduce){.boot-straw{animation:none;opacity:1}}
