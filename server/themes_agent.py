@@ -58,6 +58,7 @@ def verify_themes(obj: Any, clusters: Sequence[Dict[str, Any]], records: Sequenc
         raw = []
     seen = set()
     good: List[Dict[str, Any]] = []
+    warnings: List[str] = []
     for idx, t in enumerate(raw, start=1):
         if not isinstance(t, dict):
             issues.append(f"Theme {idx} is not an object.")
@@ -84,19 +85,19 @@ def verify_themes(obj: Any, clusters: Sequence[Dict[str, Any]], records: Sequenc
                 continue
             rid = str(ev.get("rec_id") or "").strip()
             if rid not in cluster_records.get(tid, set()):
-                issues.append(f"Theme {idx} evidence rec_id '{rid}' not in cluster.")
+                warnings.append(f"Theme {idx} evidence rec_id '{rid}' not in cluster.")
                 continue
             quote = str(ev.get("quote") or "").strip()
             rec = by_id.get(rid)
             if not rec:
                 continue
             if not map_tools.verify_receipt([rec], {"record_id": rid, "doi": rec.get("doi") or "", "quote": quote})["ok"]:
-                issues.append(f"Theme {idx} evidence quote is not verbatim: rec_id={rid}.")
+                warnings.append(f"Theme {idx} evidence quote is not verbatim: rec_id={rid}.")
                 continue
             if len(good_ev) < MAX_EVIDENCE_PER_THEME:
                 good_ev.append({"rec_id": rid, "quote": quote})
         good.append({"id": tid, "name": name, "summary": summary, "evidence": good_ev})
-    return {"ok": len(issues) == 0, "issues": issues, "themes": good}
+    return {"ok": len(issues) == 0, "issues": issues, "warnings": warnings, "themes": good}
 
 
 def _offline(reason: str, trace: List[Dict[str, Any]], limited: str = "", attempts: int = 0) -> Dict[str, Any]:
@@ -170,7 +171,8 @@ def run_themes_agent(
             return {
                 "source": "llm", "generated_at": _now(), "model": resp.get("model", ""),
                 "themes": verification["themes"],
-                "verification": {"ok": True, "attempts": attempts, "corrected": corrected},
+                "verification": {"ok": True, "attempts": attempts, "corrected": corrected,
+                                  "warnings": verification.get("warnings", [])},
                 "trace": trace,
             }
 

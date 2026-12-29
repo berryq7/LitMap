@@ -193,6 +193,19 @@ def test_verify_themes_drops_invalid_and_duplicate():
     assert any("duplicates" in i for i in res["issues"])
 
 
+def test_verify_themes_keeps_theme_when_evidence_fails():
+    from server import themes_agent
+    clusters = [{"id": "g0", "record_ids": ["R001"]}]
+    obj = {"themes": [{"id": "g0", "name": "Connectivity", "summary": "x", "evidence": [
+        {"rec_id": "R001", "quote": "a fabricated quote that is not in the abstract"},
+    ]}]}
+    res = themes_agent.verify_themes(obj, clusters, RECORDS)
+    assert res["ok"] is True
+    assert res["themes"][0]["name"] == "Connectivity"
+    assert res["themes"][0]["evidence"] == []
+    assert res["warnings"]
+
+
 def test_themes_endpoint_offline_and_auth(client):
     created, h_a = _create_solo(client)
     body = {"clusters": [{"id": "g0", "record_ids": ["R001"]}], "offline": True}

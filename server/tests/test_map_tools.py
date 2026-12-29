@@ -136,6 +136,13 @@ def test_verify_receipt_integrity():
     assert M.verify_receipt(RECORDS, {"record_id": "R004", "doi": "10.1/d", "quote": "Roof connectivity predicted stopover"})["ok"] is True
 
 
+def test_verify_receipt_tolerates_punctuation_style_only():
+    quote = "Higher patch connectivity, supports higher native bird diversity in cities."
+    assert M.verify_receipt(RECORDS, {"record_id": "R001", "doi": "10.1/a", "quote": quote})["ok"] is True
+    changed = "Higher patch connectivity supports higher native bird richness in cities."
+    assert M.verify_receipt(RECORDS, {"record_id": "R001", "doi": "10.1/a", "quote": changed})["reason"] == "quote_not_verbatim"
+
+
 def test_build_map_shape_and_counts():
     data = M.build_map(RECORDS)
     assert data["included_count"] == 4

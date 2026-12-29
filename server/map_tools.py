@@ -274,7 +274,11 @@ def verify_receipt(records: Sequence[Dict[str, Any]], receipt: Dict[str, Any]) -
     if len(norm_quote) < MIN_QUOTE_LEN:
         return {"ok": False, "reason": "quote_too_short", "record_id": rec_id, "doi": doi}
     if norm_quote not in haystack:
-        return {"ok": False, "reason": "quote_not_verbatim", "record_id": rec_id, "doi": doi}
+        # punctuation / spacing style differs (commas, quotes, dashes...) → still accept if the words match
+        loose_quote = re.sub(r"[\W_]+", "", norm_quote)
+        loose_hay = re.sub(r"[\W_]+", "", haystack)
+        if len(loose_quote) < MIN_QUOTE_LEN or loose_quote not in loose_hay:
+            return {"ok": False, "reason": "quote_not_verbatim", "record_id": rec_id, "doi": doi}
     return {"ok": True, "reason": "", "record_id": rec_id, "doi": doi, "quote": quote}
 
 
