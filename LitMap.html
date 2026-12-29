@@ -2537,32 +2537,30 @@ body[data-view=screen] #content::before, body[data-view=validate] #content::befo
 .figure-box>h3 .btn-sm{margin-left:8px;font-weight:400}
 
 
-/* ===== boot loader: letter A written in ink, a little bird, leaves + hot-pink sparks ===== */
+/* ===== boot loader: a loopy ink A, a berry sprig and hot-pink sparks ===== */
 .boot-loader{position:fixed;inset:0;z-index:400;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;
   background:radial-gradient(900px 620px at 50% 28%,#2b3521,#1d2415 72%);color:#e3e4d7;
   transition:opacity .45s ease}
 .boot-loader.out{opacity:0;pointer-events:none}
-.boot-a{width:118px;height:109px;overflow:visible}
-.boot-stroke{fill:none;stroke:#e3e4d7;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;
-  stroke-dasharray:100;stroke-dashoffset:100;animation:bootDraw .5s cubic-bezier(.5,0,.3,1) forwards}
-.boot-stroke-2{animation-delay:.35s}
-.boot-stroke-x{stroke:#ff4d94;animation-delay:.8s}
-.boot-dot{fill:#ff4d94;opacity:0;transform-box:fill-box;transform-origin:center;animation:bootDot .3s ease .78s forwards}
+.boot-a{width:150px;height:131px;overflow:visible}
+.boot-stroke{fill:none;stroke:#e3e4d7;stroke-width:6.5;stroke-linecap:round;stroke-linejoin:round;
+  stroke-dasharray:100;stroke-dashoffset:100;animation:bootDraw .9s cubic-bezier(.45,.05,.3,1) forwards}
+.boot-stroke-x{stroke:#ff4d94;stroke-width:6;animation-delay:.75s;animation-duration:.5s}
+.boot-stroke-tail{stroke-width:5;animation-delay:1.1s;animation-duration:.45s}
+.boot-dot{fill:#ff4d94;opacity:0;transform-box:fill-box;transform-origin:center;animation:bootDot .3s ease .9s forwards}
 @keyframes bootDraw{to{stroke-dashoffset:0}}
 @keyframes bootDot{from{opacity:0;transform:scale(.3)}to{opacity:1;transform:scale(1)}}
-.boot-leaf{fill:#93a84e;opacity:0;transform-box:fill-box;transform-origin:bottom center;animation:bootLeaf .45s ease 1.0s forwards}
-.boot-leaf-2{animation-delay:1.12s}
-@keyframes bootLeaf{from{opacity:0;transform:scale(.1)}to{opacity:.9;transform:scale(1)}}
-.boot-birdfly{opacity:0;animation:bootBirdIn .55s cubic-bezier(.35,.7,.3,1) .95s forwards}
-.boot-bird{animation:bootBob 1.1s ease-in-out 1.6s infinite alternate}
-.bird-line{fill:#ff4d94;stroke:#ff4d94;stroke-width:1.2;stroke-linejoin:round}
-.bird-eye{fill:#1d2415}
-.bird-beak{fill:none;stroke:#ff4d94;stroke-width:1.6;stroke-linejoin:round}
-@keyframes bootBirdIn{from{opacity:0;transform:translate(-110px,55px) rotate(-16deg)}30%{opacity:1}to{opacity:1;transform:translate(0,0) rotate(0)}}
-@keyframes bootBob{from{transform:translateY(0)}to{transform:translateY(-3px)}}
-.boot-spark{fill:#ff4d94;opacity:0;transform-box:fill-box;transform-origin:center;animation:bootSpark 1s ease-in-out 1.15s infinite alternate}
-.boot-spark.s2{animation-delay:1.35s}
-.boot-spark.s3{animation-delay:1.25s}
+.boot-berries{opacity:1}
+.berry-stem{fill:none;stroke:#93a84e;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:60;stroke-dashoffset:60;animation:bootDraw .45s ease 1.18s forwards}
+.berry-leaf{fill:#93a84e;opacity:0;transform-box:fill-box;transform-origin:bottom right;animation:berryPop .4s cubic-bezier(.2,1.4,.4,1) 1.32s forwards}
+.berry{fill:#ff4d94;opacity:0;transform-box:fill-box;transform-origin:center;animation:berryPop .38s cubic-bezier(.2,1.5,.4,1) forwards}
+.berry.b1{animation-delay:1.26s}.berry.b2{animation-delay:1.36s}.berry.b3{animation-delay:1.46s}
+.berry-hi{fill:#ffe3ef;opacity:0;animation:bootDot .25s ease 1.48s forwards}
+@keyframes berryPop{from{opacity:0;transform:scale(0)}to{opacity:1;transform:scale(1)}}
+.boot-berries circle{stroke:#1d2415;stroke-width:1}
+.boot-spark{fill:#ff4d94;opacity:0;transform-box:fill-box;transform-origin:center;animation:bootSpark 1s ease-in-out 1.32s infinite alternate}
+.boot-spark.s2{animation-delay:1.62s}
+.boot-spark.s3{animation-delay:1.5s}
 @keyframes bootSpark{from{opacity:0;transform:scale(.4) rotate(0)}to{opacity:.95;transform:scale(1) rotate(45deg)}}
 .boot-name{font-family:LitSerif,Georgia,"Songti SC",serif;font-size:27px;font-weight:700;letter-spacing:.02em;padding-left:.26em;line-height:1.1}
 .boot-name span{display:inline-block;opacity:0;transform:translateY(6px);animation:bootLetter .4s cubic-bezier(.22,1,.36,1) forwards}
@@ -2577,9 +2575,8 @@ body[data-view=screen] #content::before, body[data-view=validate] #content::befo
 @media (prefers-reduced-motion: reduce){
   .boot-stroke{animation:none;stroke-dashoffset:0}
   .boot-dot{animation:none;opacity:1}
-  .boot-leaf{animation:none;opacity:.9}
-  .boot-birdfly{animation:none;opacity:1}
-  .boot-bird{animation:none}
+  .berry-stem{animation:none;stroke-dashoffset:0}
+  .berry-leaf,.berry,.berry-hi{animation:none;opacity:1}
   .boot-spark{animation:none;opacity:.9}
   .boot-name span{animation:none;opacity:1;transform:none}
   .boot-loader{transition:none}
@@ -2588,25 +2585,23 @@ body[data-view=screen] #content::before, body[data-view=validate] #content::befo
 </head>
 <body>
   <div id="bootLoader" class="boot-loader" role="status" aria-label="LitMap 正在加载">
-    <svg class="boot-a" viewBox="0 0 140 130" aria-hidden="true">
-      <path class="boot-stroke" pathLength="100" d="M30 112 L70 18"></path>
-      <path class="boot-stroke boot-stroke-2" pathLength="100" d="M70 18 L110 112"></path>
-      <path class="boot-stroke boot-stroke-x" pathLength="100" d="M46 76 H94"></path>
-      <circle class="boot-dot" cx="70" cy="18" r="5"></circle>
-      <path class="boot-leaf boot-leaf-1" d="M30 122 Q16 114 14 98 Q30 102 30 122 Z"></path>
-      <path class="boot-leaf boot-leaf-2" d="M30 122 Q32 106 48 100 Q46 116 30 122 Z"></path>
-      <g transform="translate(94 26)">
-        <g class="boot-birdfly">
-          <g class="boot-bird">
-            <path class="bird-line" d="M2 15 Q9 9 16 14 Q22 2 33 7 L34 9 Q33 14 28 16 Q35 22 28 27 Q16 32 7 24 Q4 20 2 15 Z"></path>
-            <circle class="bird-eye" cx="25" cy="11" r="1.5"></circle>
-            <path class="bird-beak" d="M33 7 L39 9 L33 11"></path>
-          </g>
-        </g>
+    <svg class="boot-a" viewBox="0 0 160 140" aria-hidden="true">
+      <path class="boot-stroke boot-stroke-a" pathLength="100" d="M26 124 C40 102 52 80 64 48 C72 26 80 12 90 10 C100 10 99 24 95 44 C89 72 82 98 88 120"></path>
+      <path class="boot-stroke boot-stroke-x" pathLength="100" d="M44 82 C68 76 96 74 122 82"></path>
+      <path class="boot-stroke boot-stroke-tail" pathLength="100" d="M88 120 C100 128 114 126 128 112"></path>
+      <circle class="boot-dot" cx="90" cy="10" r="5"></circle>
+      <g class="boot-berries" transform="translate(98 64) scale(1.35)">
+        <path class="berry-stem" d="M6 44 C14 30 22 18 38 4"></path>
+        <path class="berry-leaf" d="M26 22 C14 22 6 14 4 4 C18 3 28 10 26 22 Z"></path>
+        <circle class="berry b1" cx="40" cy="2" r="6.5"></circle>
+        <circle class="berry b2" cx="28" cy="16" r="5.4"></circle>
+        <circle class="berry b3" cx="18" cy="32" r="4.4"></circle>
+        <circle class="berry-hi" cx="38" cy="0" r="1.6"></circle>
+        <circle class="berry-hi" cx="26" cy="14" r="1.3"></circle>
       </g>
       <g transform="translate(26 34)"><path class="boot-spark s1" d="M0 -6 L1.6 -1.6 L6 0 L1.6 1.6 L0 6 L-1.6 1.6 L-6 0 L-1.6 -1.6 Z"></path></g>
-      <g transform="translate(120 78)"><path class="boot-spark s2" d="M0 -6 L1.6 -1.6 L6 0 L1.6 1.6 L0 6 L-1.6 1.6 L-6 0 L-1.6 -1.6 Z"></path></g>
-      <g transform="translate(100 22)"><path class="boot-spark s3" d="M0 -4 L1.1 -1.1 L4 0 L1.1 1.1 L0 4 L-1.1 1.1 L-4 0 L-1.1 -1.1 Z"></path></g>
+      <g transform="translate(132 58)"><path class="boot-spark s2" d="M0 -6 L1.6 -1.6 L6 0 L1.6 1.6 L0 6 L-1.6 1.6 L-6 0 L-1.6 -1.6 Z"></path></g>
+      <g transform="translate(108 24)"><path class="boot-spark s3" d="M0 -4 L1.1 -1.1 L4 0 L1.1 1.1 L0 4 L-1.1 1.1 L-4 0 L-1.1 -1.1 Z"></path></g>
     </svg>
     <div class="boot-name" aria-hidden="true"><span>L</span><span>i</span><span>t</span><span>M</span><span>a</span><span>p</span></div>
     <div class="boot-sub">文献综述林地 · field notes</div>
@@ -6815,9 +6810,9 @@ Do not mention or ask for any bibliographic records. Reply with JSON only.`;
   (function hideBootLoader() {
     const el = document.getElementById("bootLoader");
     if (!el) return;
-    // let the letter, leaves, bird and sparks play (min ~1.5s from navigation start), then fade out
+    // let the A, berry sprig and sparks play (min ~1.8s from navigation start), then fade out
     const waited = (window.performance && performance.now) ? performance.now() : 0;
-    const delay = Math.max(0, 1500 - waited);
+    const delay = Math.max(0, 1800 - waited);
     setTimeout(() => {
       el.classList.add("out");
       setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 480);
