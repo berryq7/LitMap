@@ -1231,6 +1231,21 @@
 
   /* Apply a decision to the active record, preserving typed note / exclusion reason.
      advance=true moves to the next item (keyboard shortcut flow). */
+  function saveLabelMeta() {
+    const p = state.project, coder = state.coder;
+    const r = visibleRecords()[state.screenIdx];
+    if (!r) return;
+    const cur = p.labels[coder][r.rec_id];
+    if (!cur || !cur.decision) return;
+    const reason = $("sReason") ? $("sReason").value : (cur.reason || "");
+    const note = $("sNote") ? $("sNote").value : (cur.note || "");
+    if (reason === (cur.reason || "") && note === (cur.note || "")) return;
+    p.labels[coder][r.rec_id] = Object.assign({}, cur, { reason: reason, note: note, at: new Date().toISOString() });
+    persist();
+    syncLabel(r.rec_id, p.labels[coder][r.rec_id]);
+    toast("已保存排除理由", true);
+    render();
+  }
   function applyDecision(decision, advance) {
     const coder = state.coder, p = state.project;
     if (!p || p.locked[coder] || (collab.active && collab.revealed && !collab.solo)) return false;
@@ -1575,15 +1590,34 @@
   function pythonFigureCode() {
     return [
       '"""LitMap reproducible figures (Python + pandas + matplotlib).',
-      'Run: pip install pandas matplotlib   then   python litmap_figures.py',
-      'Reads litmap_pool.csv (exported from LitMap) and reproduces the four figures.',
+      'Run: pip install pandas matplotlib   then   python litmap_figures.py  [your_export.csv]',
+      'Reads a LitMap CSV export in this folder: litmap_pool.csv, or the project\'s *_screening.csv',
+      '(both schemas are supported; pass a path as the first argument to override).',
       '"""',
+      'import glob, os, sys',
       'import pandas as pd',
       'import matplotlib',
       'matplotlib.use("Agg")',
       'import matplotlib.pyplot as plt',
       '',
-      'df = pd.read_csv("litmap_pool.csv")',
+      'def _pick_csv():',
+      '    if len(sys.argv) > 1:',
+      '        return sys.argv[1]',
+      '    if os.path.exists("litmap_pool.csv"):',
+      '        return "litmap_pool.csv"',
+      '    cands = sorted(glob.glob("*.csv"))',
+      '    return cands[0] if cands else "litmap_pool.csv"',
+      '',
+      'csv_path = _pick_csv()',
+      'print("Reading", csv_path)',
+      'df = pd.read_csv(csv_path)',
+      'if "final_decision" not in df.columns:',
+      '    # 结果导出页「导出汇总 CSV」的列是 decision_A / decision_B / arbitration → 推出 final_decision',
+      '    a = df["decision_A"].fillna("") if "decision_A" in df.columns else pd.Series([""] * len(df))',
+      '    b = df["decision_B"].fillna("") if "decision_B" in df.columns else pd.Series([""] * len(df))',
+      '    arb = df["arbitration"].fillna("") if "arbitration" in df.columns else pd.Series([""] * len(df))',
+      '    df["final_decision"] = arb.where(arb != "", a.where((b == "") | (b == a), ""))',
+      'df["final_decision"] = df["final_decision"].fillna("")',
       'df["year"] = pd.to_numeric(df["year"], errors="coerce")',
       'inc = df[df["final_decision"] == "Include"]',
       '',
@@ -1630,13 +1664,26 @@
   function rFigureCode() {
     return [
       '# LitMap reproducible figures (R + ggplot2)',
-      '# Run: Rscript litmap_figures.R',
-      '# Reads litmap_pool.csv (exported from LitMap).',
+      '# Run: Rscript litmap_figures.R  [your_export.csv]',
+      '# Reads a LitMap CSV export in this folder: litmap_pool.csv or the project\'s *_screening.csv',
       'library(ggplot2)',
       'library(dplyr)',
       'library(tidyr)',
       '',
-      'df <- read.csv("litmap_pool.csv", stringsAsFactors = FALSE)',
+      'args <- commandArgs(trailingOnly = TRUE)',
+      'csv_file <- if (length(args) >= 1) args[1] else if (file.exists("litmap_pool.csv")) "litmap_pool.csv" else {',
+      '  fs <- list.files(pattern = "[.]csv$"); if (length(fs)) fs[1] else "litmap_pool.csv"',
+      '}',
+      'cat("Reading", csv_file, "\\n")',
+      'df <- read.csv(csv_file, stringsAsFactors = FALSE)',
+      'if (!"final_decision" %in% names(df)) {',
+      '  # 结果导出页「导出汇总 CSV」: decision_A / decision_B / arbitration -> final_decision',
+      '  a <- if ("decision_A" %in% names(df)) df$decision_A else rep("", nrow(df))',
+      '  b <- if ("decision_B" %in% names(df)) df$decision_B else rep("", nrow(df))',
+      '  arb <- if ("arbitration" %in% names(df)) df$arbitration else rep("", nrow(df))',
+      '  a[is.na(a)] <- ""; b[is.na(b)] <- ""; arb[is.na(arb)] <- ""',
+      '  df$final_decision <- ifelse(arb != "", arb, ifelse(b == "" | b == a, a, ""))',
+      '}',
       'df$year <- suppressWarnings(as.numeric(df$year))',
       'inc <- df[df$final_decision == "Include", ]',
       '',
@@ -3095,6 +3142,7 @@
       state.ecoWC = !!t.checked;
       return;
     }
+    if ((t.id === "sReason" || t.id === "sNote") && state.page === "screen") { saveLabelMeta(); return; }
     if (t.id === "qPreset") {
       const preset = L.PRESETS[Number(t.value)];
       if (preset && preset.endpoint) {
