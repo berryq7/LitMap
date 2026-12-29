@@ -86,7 +86,7 @@
   }
   function switchPage(id) {
     if (!state.project && id !== "home") { banner("请先新建或打开一个项目。", "error"); return; }
-    if (id !== "map") { state.figPage = null; state.figPick = null; }
+    state.figPage = null; state.figPick = null;
     window.LitFX.go(() => { state.page = id; state.screenIdx = 0; saveSession(); render(); });
   }
   function openProject(id) {
@@ -1233,6 +1233,7 @@
      advance=true moves to the next item (keyboard shortcut flow). */
   function saveLabelMeta() {
     const p = state.project, coder = state.coder;
+    if (!p || p.locked[coder] || (collab.active && collab.revealed && !collab.solo)) return;
     const r = visibleRecords()[state.screenIdx];
     if (!r) return;
     const cur = p.labels[coder][r.rec_id];
@@ -2621,7 +2622,7 @@
   }));
 
   /* ---------- global event delegation ---------- */
-  const SLOW = ["btnCollabCreate", "btnCollabJoin", "btnCollabEnterProject", "btnRegenCode", "btnRevokeCode", "btnReveal", "btnUnreveal", "btnInvitePartner", "btnLockMine", "btnExpFinal", "btnExportWord", "btnGen", "btnGenOffline", "btnTestLLM", "btnLoadMap", "btnDiscover", "btnReviewHints", "btnThemeName", "btnDemo", "btnSaveCriteria"];
+  const SLOW = ["btnCollabCreate", "btnCollabJoin", "btnCollabEnterProject", "btnRegenCode", "btnRevokeCode", "btnReveal", "btnUnreveal", "btnInvitePartner", "btnLockMine", "btnExpFinal", "btnExportWord", "btnGen", "btnGenOffline", "btnTestLLM", "btnLoadMap", "btnReloadMap", "btnDiscover", "btnReviewHints", "btnThemeName", "btnDemo", "btnSaveCriteria"];
   document.addEventListener("click", async e => {
     const b = e.target.closest("button"), slow = b && SLOW.includes(b.id);
     if (slow && b.disabled) return;
